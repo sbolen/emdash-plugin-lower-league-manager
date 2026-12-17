@@ -1,0 +1,11 @@
+---
+import LeagueLayout from "../../../layouts/LeagueLayout.astro";
+import { TeamsDirectory } from "emdash-plugin-lower-league-manager/astro";
+import { loadTeamsPage } from "emdash-plugin-lower-league-manager/server";
+
+const { context, teams } = await loadTeamsPage(Astro.url);
+---
+
+<LeagueLayout title="Teams">
+  <TeamsDirectory context={context} teams={teams} />
+</LeagueLayout>

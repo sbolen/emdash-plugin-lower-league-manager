@@ -1,0 +1,11 @@
+---
+import LeagueLayout from "../../layouts/LeagueLayout.astro";
+import { FixturesTable } from "emdash-plugin-lower-league-manager/astro";
+import { loadFixturesPage } from "emdash-plugin-lower-league-manager/server";
+
+const { seasons, season, fixtures } = await loadFixturesPage(Astro.url);
+---
+
+<LeagueLayout title="Fixtures">
+  <FixturesTable seasons={seasons} season={season} fixtures={fixtures} />
+</LeagueLayout>

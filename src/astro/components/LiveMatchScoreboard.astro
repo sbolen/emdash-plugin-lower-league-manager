@@ -1,0 +1,168 @@
+---
+import LiveEventTimeline from "./LiveEventTimeline.astro";
+import type { LiveMatchSnapshot } from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+import { formatKickoff } from "../../lib/validation";
+
+interface Props {
+  snapshot: LiveMatchSnapshot;
+  paths?: Partial<PublicPaths>;
+  refreshSeconds?: number;
+  poll?: boolean;
+}
+
+const {
+  snapshot,
+  paths: pathOverrides,
+  refreshSeconds = 12,
+  poll = true,
+} = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const statusLabels: Record<string, string> = {
+  scheduled: "Scheduled",
+  live: "Live",
+  completed: "Full time",
+  postponed: "Postponed",
+  cancelled: "Canceled",
+};
+const liveSnapshotVersion = [
+  snapshot.status,
+  snapshot.homeScore ?? "",
+  snapshot.awayScore ?? "",
+  snapshot.updatedAt,
+  snapshot.homeCrestUrl ?? "",
+  snapshot.awayCrestUrl ?? "",
+  snapshot.events
+    .map((event) => `${event.id}:${event.minute}:${event.stoppageMinute}`)
+    .join(","),
+].join("|");
+const liveStateKey = [
+  snapshot.status,
+  snapshot.homeScore ?? "",
+  snapshot.awayScore ?? "",
+  snapshot.events
+    .map((event) => `${event.id}:${event.minute}:${event.stoppageMinute}`)
+    .join(","),
+].join("|");
+const isTerminal =
+  snapshot.status === "completed" || snapshot.status === "cancelled";
+const seasonQuery = `?season=${encodeURIComponent(snapshot.seasonSlug)}`;
+---
+
+<div
+  class="llm-page stack-lg"
+  data-live-match
+  data-match-id={snapshot.id}
+  data-live-endpoint={`${paths.apiBase}/live`}
+  data-refresh-seconds={refreshSeconds}
+  data-live-version={liveSnapshotVersion}
+  data-live-state-key={liveStateKey}
+  data-live-status={poll ? snapshot.status : "completed"}
+>
+  <div
+    class="sr-only"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    data-live-announcement
+  >
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Match Center</h1>
+      <p>
+        {snapshot.seasonName} · {snapshot.competitionName}
+        {snapshot.matchweek ? ` · Matchweek ${snapshot.matchweek}` : ""}
+      </p>
+    </div>
+    <a class="btn btn-secondary" href={paths.fixtures}>
+      Fixtures &amp; results
+    </a>
+  </div>
+
+  <section class="panel live-scoreboard" aria-label="Match score">
+    <div class="live-team" data-live-team="home">
+      {
+        snapshot.homeCrestUrl && (
+          <img
+            class="live-team-crest"
+            src={snapshot.homeCrestUrl}
+            alt=""
+            width="64"
+            height="64"
+            decoding="async"
+          />
+        )
+      }
+      <a href={`${paths.teams}/${snapshot.homeTeamSlug}${seasonQuery}`}
+        >{snapshot.homeTeamName}</a
+      >
+    </div>
+    <div class="live-score" data-live-score>
+      {
+        snapshot.homeScore !== null && snapshot.awayScore !== null
+          ? `${snapshot.homeScore}–${snapshot.awayScore}`
+          : "–"
+      }
+    </div>
+    <div class="live-team" data-live-team="away">
+      {
+        snapshot.awayCrestUrl && (
+          <img
+            class="live-team-crest"
+            src={snapshot.awayCrestUrl}
+            alt=""
+            width="64"
+            height="64"
+            decoding="async"
+          />
+        )
+      }
+      <a href={`${paths.teams}/${snapshot.awayTeamSlug}${seasonQuery}`}
+        >{snapshot.awayTeamName}</a
+      >
+    </div>
+    <div class="live-meta">
+      <span
+        class:list={["badge", snapshot.status === "live" && "badge-accent"]}
+        data-live-status
+      >
+        {statusLabels[snapshot.status] ?? snapshot.status}
+      </span>
+      <span class="hint">
+        {formatKickoff(snapshot.kickoffAt)}
+        {snapshot.venueName ? ` · ${snapshot.venueName}` : ""}
+      </span>
+    </div>
+  </section>
+
+  <LiveEventTimeline
+    events={snapshot.events}
+    homeTeamId={snapshot.homeTeamId}
+    awayTeamId={snapshot.awayTeamId}
+  />
+
+  <p class="hint" data-live-updated>
+    {
+      isTerminal
+        ? "Final score · no live updates."
+        : poll
+          ? `Updates automatically every ${refreshSeconds} seconds.`
+          : "Live updates are disabled."
+    }
+  </p>
+
+  <p class="hint">
+    <a
+      href={`${paths.table}?season=${encodeURIComponent(snapshot.seasonSlug)}&competition=${encodeURIComponent(snapshot.competitionSlug)}`}
+    >
+      View league table
+    </a>
+    · Standings and season stats include a match once it is completed.
+  </p>
+</div>
+
+<script>
+  import "../../lib/live-match";
+</script>

@@ -1,0 +1,195 @@
+---
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import {
+  formatMatchScore,
+  type PublicSeason,
+  type SeasonFixtures,
+} from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+import { formatKickoff } from "../../lib/validation";
+
+interface Props {
+  seasons: PublicSeason[];
+  season: PublicSeason | null;
+  fixtures: SeasonFixtures;
+  paths?: Partial<PublicPaths>;
+}
+
+const { seasons, season, fixtures, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+
+const filterParams = new URLSearchParams();
+if (season) filterParams.set("season", season.slug);
+if (fixtures.team) filterParams.set("team", fixtures.team.slug);
+if (fixtures.opponent) filterParams.set("opponent", fixtures.opponent.slug);
+const filterQuery = filterParams.toString();
+const icsHref = `${paths.fixturesIcs}${filterQuery ? `?${filterQuery}` : ""}`;
+const fixturesCsvHref = `${paths.apiBase}/csv/fixtures${filterQuery ? `?${filterQuery}` : ""}`;
+const clearHref = season
+  ? `${paths.fixtures}?season=${encodeURIComponent(season.slug)}`
+  : paths.fixtures;
+const seasonQuery = season ? `?season=${encodeURIComponent(season.slug)}` : "";
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Fixture calendar</h1>
+      {
+        season && (
+          <p>
+            All matches in {season.name}
+            {fixtures.team || fixtures.opponent ? " — filtered" : ""}
+          </p>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    seasons.length === 0 ? (
+      <p class="empty-state">No seasons or fixtures have been published yet.</p>
+    ) : (
+      <div class="stack">
+        <form class="filter-bar" method="get" action={paths.fixtures}>
+          <div class="field">
+            <label for="season">Season</label>
+            <select class="form-control" id="season" name="season">
+              {seasons.map((entry) => (
+                <option value={entry.slug} selected={season?.id === entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="field">
+            <label for="team">Team</label>
+            <select class="form-control" id="team" name="team">
+              <option value="">All teams</option>
+              {fixtures.teams.map((team) => (
+                <option
+                  value={team.slug}
+                  selected={fixtures.team?.id === team.id}
+                >
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="field">
+            <label for="opponent">Opponent / matchup</label>
+            <select class="form-control" id="opponent" name="opponent">
+              <option value="">Any opponent</option>
+              {fixtures.teams.map((team) => (
+                <option
+                  value={team.slug}
+                  selected={fixtures.opponent?.id === team.id}
+                >
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button class="btn btn-secondary" type="submit">
+            Filter
+          </button>
+          {(fixtures.team || fixtures.opponent) && (
+            <a class="btn btn-secondary" href={clearHref}>
+              Clear
+            </a>
+          )}
+        </form>
+
+        <div class="form-actions">
+          <a class="btn btn-secondary" href={fixturesCsvHref}>
+            Download CSV
+          </a>
+          <a class="btn btn-secondary" href={icsHref}>
+            Subscribe to calendar (.ics)
+          </a>
+          <span class="hint">
+            CSV and calendar links include the current season, team, and
+            opponent filters.
+          </span>
+        </div>
+
+        {fixtures.matches.length === 0 ? (
+          <p class="empty-state">No matches match these filters.</p>
+        ) : (
+          <div class="table-wrap">
+            <table
+              class="data-table"
+              data-sortable
+              aria-label="Fixtures and results"
+            >
+              <thead>
+                <tr>
+                  <SortableTh label="Kickoff" sortKey="kickoff" />
+                  <SortableTh label="Competition" sortKey="competition" />
+                  <SortableTh label="Home" sortKey="home" />
+                  <SortableTh label="Away" sortKey="away" />
+                  <SortableTh label="Score / status" sortKey="status" />
+                  <SortableTh label="Venue" sortKey="venue" />
+                </tr>
+              </thead>
+              <tbody>
+                {fixtures.matches.map((match) => (
+                  <tr>
+                    <td data-sort-value={match.kickoffAt}>
+                      {formatKickoff(match.kickoffAt)}
+                    </td>
+                    <td data-sort-value={match.competitionName.toLowerCase()}>
+                      <a
+                        href={`${paths.table}?season=${encodeURIComponent(season?.slug ?? "")}&competition=${encodeURIComponent(match.competitionSlug)}`}
+                      >
+                        {match.competitionName}
+                      </a>
+                    </td>
+                    <td data-sort-value={match.homeTeamName.toLowerCase()}>
+                      <a
+                        href={`${paths.teams}/${match.homeTeamSlug}${seasonQuery}`}
+                      >
+                        {match.homeTeamName}
+                      </a>
+                    </td>
+                    <td data-sort-value={match.awayTeamName.toLowerCase()}>
+                      <a
+                        href={`${paths.teams}/${match.awayTeamSlug}${seasonQuery}`}
+                      >
+                        {match.awayTeamName}
+                      </a>
+                    </td>
+                    <td
+                      data-sort-value={
+                        match.live ? 0.5 : match.status === "completed" ? 0 : 1
+                      }
+                    >
+                      {match.live ? (
+                        <a href={`${paths.live}/${match.id}`}>
+                          {formatMatchScore(match)}
+                        </a>
+                      ) : (
+                        formatMatchScore(match)
+                      )}
+                    </td>
+                    <td data-sort-value={(match.venueName ?? "").toLowerCase()}>
+                      {match.venueName ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p class="hint">
+          Showing {fixtures.matches.length} match
+          {fixtures.matches.length === 1 ? "" : "es"}. Kickoff times are shown
+          as local season times.
+        </p>
+      </div>
+    )
+  }
+</div>
+
+<TableSortScript />

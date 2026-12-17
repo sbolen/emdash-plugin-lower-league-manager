@@ -1,0 +1,38 @@
+---
+import {
+  CLEAT_ICON_SVG,
+  type TimelineEventItem,
+} from "../../lib/live-timeline";
+
+interface Props {
+  item: TimelineEventItem;
+  side: "home" | "away";
+}
+
+const { item, side } = Astro.props;
+---
+
+{
+  item.side === side && (
+    <>
+      <span class="event-primary">{item.primary}</span>
+      {item.secondary && (
+        <span
+          class:list={[
+            "event-secondary",
+            item.secondaryIcon === "cleat" && "event-assist",
+          ]}
+        >
+          {item.secondaryIcon === "cleat" && (
+            <span
+              class="event-inline-icon"
+              aria-hidden="true"
+              set:html={CLEAT_ICON_SVG}
+            />
+          )}
+          <span>{item.secondary}</span>
+        </span>
+      )}
+    </>
+  )
+}

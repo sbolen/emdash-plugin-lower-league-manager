@@ -1,0 +1,21 @@
+import type { PluginAdminExports } from "emdash";
+import { BoxScoresPage } from "./BoxScoresPage";
+import { CompetitionsPage } from "./CompetitionsPage";
+import { FixturesPage } from "./FixturesPage";
+import { PlayersPage } from "./PlayersPage";
+import { RostersPage } from "./RostersPage";
+import { SeasonsPage } from "./SeasonsPage";
+import { TeamsPage } from "./TeamsPage";
+import { VenuesPage } from "./VenuesPage";
+import "./styles.css";
+
+export const pages: PluginAdminExports["pages"] = {
+  "/seasons": SeasonsPage,
+  "/competitions": CompetitionsPage,
+  "/venues": VenuesPage,
+  "/teams": TeamsPage,
+  "/players": PlayersPage,
+  "/rosters": RostersPage,
+  "/fixtures": FixturesPage,
+  "/box-scores": BoxScoresPage,
+};

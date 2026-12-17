@@ -1,0 +1,11 @@
+export { default as LeagueTable } from "./components/LeagueTable.astro";
+export { default as FixturesTable } from "./components/FixturesTable.astro";
+export { default as TeamsDirectory } from "./components/TeamsDirectory.astro";
+export { default as TeamProfile } from "./components/TeamProfile.astro";
+export { default as PlayersDirectory } from "./components/PlayersDirectory.astro";
+export { default as PlayerProfile } from "./components/PlayerProfile.astro";
+export { default as PlayerStatsTable } from "./components/PlayerStatsTable.astro";
+export { default as TeamStatsTables } from "./components/TeamStatsTables.astro";
+export { default as LiveMatchScoreboard } from "./components/LiveMatchScoreboard.astro";
+export { default as LiveEventTimeline } from "./components/LiveEventTimeline.astro";
+export { default as LiveMatchesList } from "./components/LiveMatchesList.astro";

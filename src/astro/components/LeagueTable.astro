@@ -1,0 +1,345 @@
+---
+import FormBadges from "./FormBadges.astro";
+import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import type { PublicContext, StandingsTeamRow } from "../../lib/public-data";
+import { resolvePaths, withQuery, type PublicPaths } from "../../lib/paths";
+
+interface Props {
+  context: PublicContext;
+  standings: StandingsTeamRow[];
+  selectedColumns?: string[];
+  paths?: Partial<PublicPaths>;
+}
+
+const columns = [
+  { key: "played", label: "Played" },
+  { key: "won", label: "Won" },
+  { key: "drawn", label: "Drawn" },
+  { key: "lost", label: "Lost" },
+  { key: "goals_for", label: "Goals for" },
+  { key: "goals_against", label: "Goals against" },
+  { key: "goal_difference", label: "Goal difference" },
+  { key: "points", label: "Points" },
+  { key: "clean_sheets", label: "Clean sheets" },
+  { key: "form", label: "Recent form" },
+] as const;
+type ColumnKey = (typeof columns)[number]["key"];
+
+const {
+  context,
+  standings,
+  selectedColumns,
+  paths: pathOverrides,
+} = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const columnKeys = new Set<string>(columns.map((column) => column.key));
+const activeColumns = selectedColumns
+  ? selectedColumns.filter((key): key is ColumnKey => columnKeys.has(key))
+  : columns.map((column) => column.key);
+const showColumn = (key: ColumnKey): boolean => activeColumns.includes(key);
+const hasNoResults =
+  standings.length > 0 && standings.every((row) => row.played === 0);
+const resetColumnsHref = withQuery(paths.table, {
+  season: context.season?.slug,
+  competition: context.competition?.slug,
+});
+const standingsCsvHref =
+  context.season && context.competition
+    ? withQuery(`${paths.apiBase}/csv/standings`, {
+        season: context.season.slug,
+        competition: context.competition.slug,
+      })
+    : null;
+const seasonQuery = context.season
+  ? `?season=${encodeURIComponent(context.season.slug)}`
+  : "";
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">League table</h1>
+      {
+        context.season && context.competition && (
+          <p>
+            {context.season.name} · {context.competition.name}
+          </p>
+        )
+      }
+    </div>
+    {
+      standingsCsvHref && (
+        <a class="btn btn-secondary" href={standingsCsvHref}>
+          Export CSV
+        </a>
+      )
+    }
+  </div>
+
+  {
+    context.seasons.length === 0 ? (
+      <p class="empty-state">
+        No seasons or competitions have been published yet.
+      </p>
+    ) : (
+      <>
+        <SeasonCompetitionPicker
+          seasons={context.seasons}
+          season={context.season}
+          competitions={context.competitions}
+          competition={context.competition}
+          actionPath={paths.table}
+        />
+
+        {!context.competition ? (
+          <p class="empty-state">
+            This season has no competitions or divisions yet.
+          </p>
+        ) : (
+          <div class="stack-lg">
+            <details class="panel">
+              <summary>Choose columns</summary>
+              <form class="stack" method="get" action={paths.table}>
+                <input
+                  type="hidden"
+                  name="season"
+                  value={context.season?.slug ?? ""}
+                />
+                <input
+                  type="hidden"
+                  name="competition"
+                  value={context.competition.slug}
+                />
+                <input type="hidden" name="columns_submitted" value="1" />
+                <div class="form-grid">
+                  {columns.map((column) => (
+                    <label class="checkbox-inline">
+                      <input
+                        type="checkbox"
+                        name="columns"
+                        value={column.key}
+                        checked={showColumn(column.key)}
+                      />
+                      {column.label}
+                    </label>
+                  ))}
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-secondary" type="submit">
+                    Apply columns
+                  </button>
+                  <a class="btn btn-secondary" href={resetColumnsHref}>
+                    Reset to default
+                  </a>
+                </div>
+              </form>
+            </details>
+
+            {hasNoResults && (
+              <p class="hint">
+                No completed results have been entered for this competition yet.
+                Standings update automatically when results are recorded.
+              </p>
+            )}
+
+            <div class="table-wrap">
+              <table
+                class="data-table standings-table"
+                data-sortable
+                aria-label="League standings"
+              >
+                <thead>
+                  <tr>
+                    <SortableTh
+                      label="#"
+                      sortKey="position"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh label="Team" sortKey="team" />
+                    {showColumn("played") && (
+                      <SortableTh
+                        label="Played"
+                        sortKey="played"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("won") && (
+                      <SortableTh
+                        label="Won"
+                        sortKey="won"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("drawn") && (
+                      <SortableTh
+                        label="Drawn"
+                        sortKey="drawn"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("lost") && (
+                      <SortableTh
+                        label="Lost"
+                        sortKey="lost"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("goals_for") && (
+                      <SortableTh
+                        label="GF"
+                        sortKey="goals_for"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("goals_against") && (
+                      <SortableTh
+                        label="GA"
+                        sortKey="goals_against"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("goal_difference") && (
+                      <SortableTh
+                        label="GD"
+                        sortKey="goal_difference"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("points") && (
+                      <SortableTh
+                        label="Pts"
+                        sortKey="points"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("clean_sheets") && (
+                      <SortableTh
+                        label="CS"
+                        sortKey="clean_sheets"
+                        sortType="number"
+                        numeric
+                      />
+                    )}
+                    {showColumn("form") && (
+                      <SortableTh label="Form" sortKey="form" />
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {standings.length === 0 ? (
+                    <tr>
+                      <td
+                        colspan={
+                          2 +
+                          columns.filter((column) => showColumn(column.key))
+                            .length
+                        }
+                      >
+                        No teams are entered in this competition yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    standings.map((row) => (
+                      <tr>
+                        <td class="numeric" data-sort-value={row.position}>
+                          {row.position}
+                        </td>
+                        <td data-sort-value={row.teamName.toLowerCase()}>
+                          {row.teamSlug ? (
+                            <a
+                              href={`${paths.teams}/${row.teamSlug}${seasonQuery}`}
+                            >
+                              {row.teamName}
+                            </a>
+                          ) : (
+                            row.teamName
+                          )}
+                        </td>
+                        {showColumn("played") && (
+                          <td class="numeric" data-sort-value={row.played}>
+                            {row.played}
+                          </td>
+                        )}
+                        {showColumn("won") && (
+                          <td class="numeric" data-sort-value={row.won}>
+                            {row.won}
+                          </td>
+                        )}
+                        {showColumn("drawn") && (
+                          <td class="numeric" data-sort-value={row.drawn}>
+                            {row.drawn}
+                          </td>
+                        )}
+                        {showColumn("lost") && (
+                          <td class="numeric" data-sort-value={row.lost}>
+                            {row.lost}
+                          </td>
+                        )}
+                        {showColumn("goals_for") && (
+                          <td class="numeric" data-sort-value={row.goalsFor}>
+                            {row.goalsFor}
+                          </td>
+                        )}
+                        {showColumn("goals_against") && (
+                          <td
+                            class="numeric"
+                            data-sort-value={row.goalsAgainst}
+                          >
+                            {row.goalsAgainst}
+                          </td>
+                        )}
+                        {showColumn("goal_difference") && (
+                          <td
+                            class="numeric"
+                            data-sort-value={row.goalDifference}
+                          >
+                            {row.goalDifference > 0
+                              ? `+${row.goalDifference}`
+                              : row.goalDifference}
+                          </td>
+                        )}
+                        {showColumn("points") && (
+                          <td class="numeric" data-sort-value={row.points}>
+                            <strong>{row.points}</strong>
+                          </td>
+                        )}
+                        {showColumn("clean_sheets") && (
+                          <td class="numeric" data-sort-value={row.cleanSheets}>
+                            {row.cleanSheets}
+                          </td>
+                        )}
+                        {showColumn("form") && (
+                          <td data-sort-value={row.form.join("")}>
+                            <FormBadges form={row.form} />
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p class="hint">
+              Click a column heading to sort the table. Points use this season's
+              scoring values; ties are resolved with the season's configured
+              tiebreakers.
+            </p>
+          </div>
+        )}
+      </>
+    )
+  }
+</div>
+
+<TableSortScript />

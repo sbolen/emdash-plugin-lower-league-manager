@@ -1,0 +1,15 @@
+---
+import LeagueLayout from "../../../layouts/LeagueLayout.astro";
+import { PlayersDirectory } from "emdash-plugin-lower-league-manager/astro";
+import { loadPlayersPage } from "emdash-plugin-lower-league-manager/server";
+
+const { context, rosters, activePlayers } = await loadPlayersPage(Astro.url);
+---
+
+<LeagueLayout title="Players">
+  <PlayersDirectory
+    context={context}
+    rosters={rosters}
+    activePlayers={activePlayers}
+  />
+</LeagueLayout>

@@ -1,0 +1,76 @@
+{
+  "name": "emdash-plugin-lower-league-manager",
+  "version": "0.1.0",
+  "description": "EmDash plugin for managing and publishing amateur football league data with Lower League Manager.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.mts",
+      "import": "./dist/server.mjs"
+    },
+    "./astro": "./src/astro/index.ts",
+    "./admin": "./src/admin/index.tsx",
+    "./styles.css": "./src/styles/lower-league-manager.css"
+  },
+  "files": [
+    "dist",
+    "src/admin",
+    "src/astro",
+    "src/lib",
+    "src/storage",
+    "src/styles",
+    "src/settings.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts src/server.ts --format esm --dts --clean",
+    "dev": "tsdown src/index.ts src/server.ts --format esm --dts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run format:check && npm test",
+    "prepublishOnly": "npm run check && npm run build"
+  },
+  "peerDependencies": {
+    "astro": ">=7.0.0",
+    "emdash": "^1.0.1",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/node": "^24.0.0",
+    "astro": "7.3.2",
+    "emdash": "1.0.1",
+    "prettier": "^3.6.2",
+    "prettier-plugin-astro": "^0.14.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "tsdown": "^0.20.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.0 || >=26.12.0"
+  },
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "astro",
+    "football",
+    "league"
+  ]
+}
