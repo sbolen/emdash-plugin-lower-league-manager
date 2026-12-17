@@ -1,9 +1,9 @@
 .llm-admin {
-  --llm-admin-bg: var(--kumo-background, #ffffff);
-  --llm-admin-surface: var(--kumo-surface, #f8fafc);
-  --llm-admin-border: var(--kumo-border, #d8dee6);
-  --llm-admin-text: var(--kumo-text, #17231d);
-  --llm-admin-muted: var(--kumo-text-subtle, #56645c);
+  --llm-admin-bg: var(--color-kumo-base, #ffffff);
+  --llm-admin-surface: var(--color-kumo-elevated, #f8fafc);
+  --llm-admin-border: var(--color-kumo-line, #d8dee6);
+  --llm-admin-text: var(--text-color-kumo-default, #17231d);
+  --llm-admin-muted: var(--text-color-kumo-subtle, #56645c);
   --llm-admin-accent: #12613a;
   --llm-admin-accent-contrast: #ffffff;
   --llm-admin-danger: #b42318;
@@ -13,13 +13,41 @@
   padding-bottom: 3rem;
 }
 
+/* EmDash admin resolves system/light/dark into [data-mode] on the root. */
+:root[data-mode="dark"] .llm-admin,
+:root[data-theme="dark"] .llm-admin,
+.dark .llm-admin {
+  --llm-admin-bg: var(--color-kumo-base, #0f1713);
+  --llm-admin-surface: var(--color-kumo-elevated, #16221c);
+  --llm-admin-border: var(--color-kumo-line, #2b3d33);
+  --llm-admin-text: var(--text-color-kumo-default, #edf4ef);
+  --llm-admin-muted: var(--text-color-kumo-subtle, #b3c5ba);
+  --llm-admin-accent: #6fd19a;
+  --llm-admin-accent-contrast: #08120c;
+  --llm-admin-danger: #ff8f85;
+}
+
+:root[data-mode="light"] .llm-admin,
+:root[data-theme="light"] .llm-admin,
+.light .llm-admin {
+  --llm-admin-bg: var(--color-kumo-base, #ffffff);
+  --llm-admin-surface: var(--color-kumo-elevated, #f8fafc);
+  --llm-admin-border: var(--color-kumo-line, #d8dee6);
+  --llm-admin-text: var(--text-color-kumo-default, #17231d);
+  --llm-admin-muted: var(--text-color-kumo-subtle, #56645c);
+  --llm-admin-accent: #12613a;
+  --llm-admin-accent-contrast: #ffffff;
+  --llm-admin-danger: #b42318;
+}
+
 @media (prefers-color-scheme: dark) {
-  .llm-admin {
-    --llm-admin-bg: var(--kumo-background, #0f1713);
-    --llm-admin-surface: var(--kumo-surface, #16221c);
-    --llm-admin-border: var(--kumo-border, #2b3d33);
-    --llm-admin-text: var(--kumo-text, #edf4ef);
-    --llm-admin-muted: var(--kumo-text-subtle, #b3c5ba);
+  :root:not([data-mode="light"]):not([data-theme="light"]):not(.light)
+    .llm-admin {
+    --llm-admin-bg: var(--color-kumo-base, #0f1713);
+    --llm-admin-surface: var(--color-kumo-elevated, #16221c);
+    --llm-admin-border: var(--color-kumo-line, #2b3d33);
+    --llm-admin-text: var(--text-color-kumo-default, #edf4ef);
+    --llm-admin-muted: var(--text-color-kumo-subtle, #b3c5ba);
     --llm-admin-accent: #6fd19a;
     --llm-admin-accent-contrast: #08120c;
     --llm-admin-danger: #ff8f85;

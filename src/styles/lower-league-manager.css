@@ -24,8 +24,10 @@
     "Helvetica Neue", Arial, sans-serif;
 }
 
+/* Follow the system color scheme until the host chooses a mode. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-mode="light"]):not([data-theme="light"]):not(.light) {
+    color-scheme: dark;
     --llm-color-bg: #0f1713;
     --llm-color-surface: #16221c;
     --llm-color-text: #edf4ef;
@@ -37,6 +39,46 @@
     --llm-color-on-accent: #08120c;
     --llm-color-focus: #fbbf24;
   }
+}
+
+/* Explicit modes supported by EmDash admin ([data-mode]) and host themes ([data-theme]/.dark). */
+:root[data-mode="dark"],
+:root[data-theme="dark"],
+:root.dark {
+  color-scheme: dark;
+  --llm-color-bg: #0f1713;
+  --llm-color-surface: #16221c;
+  --llm-color-text: #edf4ef;
+  --llm-color-muted: #b3c5ba;
+  --llm-color-border: #2b3d33;
+  --llm-color-accent: #6fd19a;
+  --llm-color-accent-hover: #96e3b6;
+  --llm-color-accent-soft: #1b3327;
+  --llm-color-on-accent: #08120c;
+  --llm-color-focus: #fbbf24;
+}
+
+:root[data-mode="light"],
+:root[data-theme="light"],
+:root.light {
+  color-scheme: light;
+  --llm-color-bg: #f5f4ee;
+  --llm-color-surface: #ffffff;
+  --llm-color-text: #17231d;
+  --llm-color-muted: #4f6057;
+  --llm-color-border: #d6ddd7;
+  --llm-color-accent: #12613a;
+  --llm-color-accent-hover: #0b462a;
+  --llm-color-accent-soft: #e4f0e8;
+  --llm-color-on-accent: #ffffff;
+  --llm-color-focus: #c2410c;
+  --llm-color-card-yellow: #efc34d;
+  --llm-color-card-red: #d94f43;
+  --llm-radius-event-card: 0.14rem;
+  --llm-shadow-card-lift: 0 1px 2px rgb(0 0 0 / 4%);
+  --llm-font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 }
 
 .page-header {
