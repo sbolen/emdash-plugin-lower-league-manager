@@ -33,3 +33,14 @@ add thin Astro redirect/wrapper routes in the host theme. The plugin's raw route
 ## Theme ownership
 
 EmDash plugins cannot serve arbitrary public HTML routes. The host theme owns `/table`, `/fixtures`, `/teams`, `/teams/[slug]`, `/players`, `/players/[slug]`, `/player-stats`, `/team-stats`, `/live`, and `/live/[id]`; the plugin supplies the loaders and components to keep those wrappers thin.
+
+## Theme modes (system / light / dark)
+
+The plugin stylesheet supports the standard EmDash/host theme conventions:
+
+- Follows `prefers-color-scheme` by default (system mode).
+- Honors explicit root modes via `data-mode="light|dark"` (EmDash admin convention), `data-theme="light|dark"`, or `.light` / `.dark` classes.
+- Admin CSS follows EmDash's resolved `[data-mode]` attribute and Kumo tokens rather than overriding the admin's own theme.
+- Sets an appropriate `color-scheme` so native controls, scrollbars, and form inputs match.
+
+The host theme is responsible for persisting the user's System/Light/Dark preference and setting `data-mode` on the document root before paint. The standalone Lower League Manager app uses `localStorage` key `llm-theme` with a `system | light | dark` preference and a `data-theme-toggle` button as the reference implementation.
