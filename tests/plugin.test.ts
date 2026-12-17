@@ -68,6 +68,8 @@ describe("plugin settings", () => {
       defaultSeasonSlug: null,
       defaultCompetitionSlug: null,
       liveRefreshSeconds: 12,
+      leagueCrestUrl: null,
+      leagueCrestMediaId: null,
     });
     expect(
       resolvePluginSettings({
@@ -78,6 +80,8 @@ describe("plugin settings", () => {
       defaultSeasonSlug: "2026-fall",
       defaultCompetitionSlug: null,
       liveRefreshSeconds: 12,
+      leagueCrestUrl: null,
+      leagueCrestMediaId: null,
     });
   });
 
@@ -99,6 +103,8 @@ describe("plugin settings", () => {
       defaultSeasonSlug: null,
       defaultCompetitionSlug: "4th-division",
       liveRefreshSeconds: 30,
+      leagueCrestUrl: null,
+      leagueCrestMediaId: null,
     });
   });
 });

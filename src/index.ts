@@ -49,7 +49,7 @@ export function createPlugin(
   return definePlugin({
     id: PLUGIN_ID,
     version: PLUGIN_VERSION,
-    capabilities: ["media:read"],
+    capabilities: ["media:read", "media:write"],
     allowedHosts: [],
     storage: STORAGE_COLLECTIONS,
     routes: { ...publicRoutes, ...adminRoutes, ...exportRoutes },

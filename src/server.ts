@@ -67,6 +67,17 @@ export async function loadEmDashPluginSettings(): Promise<ResolvedPluginSettings
   return resolvePluginSettings(values);
 }
 
+export async function loadLeagueBranding(): Promise<{
+  leagueCrestUrl: string | null;
+  leagueCrestMediaId: string | null;
+}> {
+  const settings = await loadEmDashPluginSettings();
+  return {
+    leagueCrestUrl: settings.leagueCrestUrl,
+    leagueCrestMediaId: settings.leagueCrestMediaId,
+  };
+}
+
 async function loadRuntime(storage?: LeagueStorage) {
   const [resolvedStorage, settings] = await Promise.all([
     storage ? Promise.resolve(storage) : createEmDashLeagueStorage(),
