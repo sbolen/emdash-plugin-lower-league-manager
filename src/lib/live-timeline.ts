@@ -8,6 +8,7 @@ export interface TimelineEventInput {
   teamId: number;
   teamName: string;
   eventType: TimelineEventType;
+  reason?: string | null;
   playerName: string | null;
   assistName: string | null;
 }
@@ -107,7 +108,11 @@ export function buildEventTimeline(
     } else {
       primary = event.playerName ?? event.teamName;
       secondary =
-        event.eventType === "yellow_card" ? "Yellow card" : "Red card";
+        event.eventType === "yellow_card"
+          ? "Yellow card"
+          : event.reason === "second_yellow"
+            ? "Red card (second yellow)"
+            : "Red card";
     }
 
     return {

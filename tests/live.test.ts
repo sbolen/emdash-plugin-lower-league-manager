@@ -16,6 +16,7 @@ import {
   getStandingsForCompetition,
   resolvePublicContext,
 } from "../src/lib/public-data";
+import { buildEventTimeline } from "../src/lib/live-timeline";
 import { createMemoryLeagueStorage } from "./helpers/memory-storage";
 import { createFakeKV, createMutationContext } from "./helpers/fake-kv";
 import type { LeagueStorage } from "../src/storage/league-storage";
@@ -195,5 +196,88 @@ describe("live matchday mutations", () => {
       home_score: null,
       away_score: null,
     });
+  });
+
+  it("turns a second yellow card into a red card and blocks further cards", async () => {
+    await startLiveMatch(ctx, { match_id: 3 });
+    const first = await addLiveEvent(ctx, {
+      match_id: 3,
+      team_id: 1,
+      event_type: "yellow_card",
+      player_id: 3,
+      minute: 30,
+    });
+    expect(first.events).toHaveLength(1);
+    const second = await addLiveEvent(ctx, {
+      match_id: 3,
+      team_id: 1,
+      event_type: "yellow_card",
+      player_id: 3,
+      minute: 55,
+    });
+    expect(second.events).toHaveLength(2);
+    expect(second.events[1]).toMatchObject({
+      event_type: "red_card",
+      reason: "second_yellow",
+      related_event_id: second.event.id,
+      player_id: 3,
+    });
+    expect(await storage.player_match_stats.get("3:3")).toMatchObject({
+      yellow_cards: 2,
+      red_cards: 1,
+    });
+    const snapshot = await getLiveConsoleState(ctx, { match_id: 3 });
+    expect(
+      snapshot.events.some(
+        (event) =>
+          event.eventType === "red_card" && event.reason === "second_yellow",
+      ),
+    ).toBe(true);
+    const timeline = buildEventTimeline(snapshot.events, 1, 3);
+    expect(
+      timeline.some(
+        (item) =>
+          item.kind === "event" &&
+          item.secondary === "Red card (second yellow)",
+      ),
+    ).toBe(true);
+
+    await expect(
+      addLiveEvent(ctx, {
+        match_id: 3,
+        team_id: 1,
+        event_type: "yellow_card",
+        player_id: 3,
+        minute: 70,
+      }),
+    ).rejects.toSatisfy(
+      (e: unknown) => e instanceof MutationError && e.code === "CONFLICT",
+    );
+    await expect(
+      addLiveEvent(ctx, {
+        match_id: 3,
+        team_id: 1,
+        event_type: "yellow_card",
+        player_id: 3,
+        minute: 70,
+      }),
+    ).rejects.toSatisfy(
+      (e: unknown) => e instanceof MutationError && /sent off/i.test(e.message),
+    );
+
+    const undone = await undoLiveEvent(ctx, {
+      match_id: 3,
+      event_id: second.event.id,
+    });
+    expect(undone.removed_event_ids).toEqual(
+      second.events.map((event) => event.id),
+    );
+    expect(await storage.player_match_stats.get("3:3")).toMatchObject({
+      yellow_cards: 1,
+      red_cards: 0,
+    });
+    expect(
+      (await getLiveConsoleState(ctx, { match_id: 3 })).events,
+    ).toHaveLength(1);
   });
 });

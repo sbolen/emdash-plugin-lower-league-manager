@@ -884,3 +884,25 @@ input[type="file"].form-control {
     height: 1rem;
   }
 }
+
+.live-cards {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.live-dismissals {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--llm-color-card-red);
+  text-align: center;
+}
+
+.live-dismissals:empty {
+  display: none;
+}
