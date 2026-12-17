@@ -4,6 +4,7 @@ import {
   type ResolvedPlugin,
 } from "emdash";
 import { adminRoutes } from "./routes/admin-routes";
+import { exportRoutes } from "./routes/export-routes";
 import { publicRoutes } from "./routes/public-routes";
 import { SETTINGS_SCHEMA } from "./settings";
 import {
@@ -48,10 +49,10 @@ export function createPlugin(
   return definePlugin({
     id: PLUGIN_ID,
     version: PLUGIN_VERSION,
-    capabilities: [],
+    capabilities: ["media:read"],
     allowedHosts: [],
     storage: STORAGE_COLLECTIONS,
-    routes: { ...publicRoutes, ...adminRoutes },
+    routes: { ...publicRoutes, ...adminRoutes, ...exportRoutes },
     admin: {
       entry: "emdash-plugin-lower-league-manager/admin",
       pages: [
@@ -64,6 +65,7 @@ export function createPlugin(
         { path: "/fixtures", label: "Fixtures", icon: "soccer-ball" },
         { path: "/box-scores", label: "Box Scores", icon: "clipboard-text" },
         { path: "/live", label: "Live Console", icon: "broadcast" },
+        { path: "/export", label: "Export", icon: "download-simple" },
       ],
       settingsSchema: SETTINGS_SCHEMA,
     },
