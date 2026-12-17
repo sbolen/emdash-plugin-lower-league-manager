@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { TeamDocument, VenueDocument } from "../storage/schema";
 import { adminApi } from "./api";
+import { CrestUpload } from "./CrestUpload";
 import {
   AdminPageHeader,
   ErrorBanner,
@@ -194,6 +195,27 @@ export function TeamsPage() {
               ))}
             </select>
           </Field>
+          <CrestUpload
+            label="Upload team crest"
+            onUploaded={(media) => {
+              setForm((current) => ({
+                ...current,
+                crest_media_id: media.id,
+                crest_url: media.url,
+              }));
+              setNotice("Crest uploaded — save the team to apply it.");
+            }}
+          />
+          {form.crest_url ? (
+            <div className="llm-admin-field llm-admin-field-wide">
+              <img
+                className="llm-admin-crest"
+                src={form.crest_url}
+                alt="Team crest preview"
+                style={{ width: 64, height: 64, objectFit: "contain" }}
+              />
+            </div>
+          ) : null}
           <Field
             label="Choose crest from media library"
             htmlFor="team-crest-picker"

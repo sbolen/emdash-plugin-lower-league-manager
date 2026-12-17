@@ -291,6 +291,14 @@ async function handleFixturesIcs(ctx: PublicContext): Promise<PluginResponse> {
   return rawCalendarResponse(buildFixturesIcs(season, fixtures.matches));
 }
 
+async function handleBranding(ctx: PublicContext): Promise<PluginResponse> {
+  const settings = await readPluginSettings(ctx.settings);
+  return rawJsonResponse({
+    leagueCrestUrl: settings.leagueCrestUrl,
+    leagueCrestMediaId: settings.leagueCrestMediaId,
+  });
+}
+
 async function handleLive(ctx: PublicContext): Promise<PluginResponse> {
   const storage = storageFor(ctx);
   const url = new URL(ctx.request.url);
@@ -342,6 +350,7 @@ export const publicRoutes: Record<
   "csv/player-stats": publicGetRoute(handlePlayerStatsCsv),
   "csv/team-stats": publicGetRoute(handleTeamStatsCsv),
   "ics/fixtures": publicGetRoute(handleFixturesIcs, "public, max-age=300"),
+  branding: publicGetRoute(handleBranding, PUBLIC_CACHE),
   live: publicGetRoute(handleLive, LIVE_CACHE),
   status: definePluginRoute({
     methods: ["GET"],

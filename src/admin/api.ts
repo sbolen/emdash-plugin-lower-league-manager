@@ -125,6 +125,48 @@ export const adminApi = {
           mimeType: string;
         }>;
       }>("media/list"),
+    upload: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      const response = await apiFetch(`${BASE}/media/upload`, {
+        method: "POST",
+        body: form,
+      });
+      const payload = await parseApiResponse<
+        | {
+            media: {
+              id: string;
+              filename: string;
+              url: string;
+              mimeType: string;
+            };
+          }
+        | AdminErrorEnvelope
+      >(response, "The crest upload failed.");
+      if (isAdminErrorEnvelope(payload)) {
+        throw new Error(payload.error.message);
+      }
+      return payload;
+    },
+  },
+  branding: {
+    get: () =>
+      request<{
+        branding: {
+          leagueCrestUrl: string | null;
+          leagueCrestMediaId: string | null;
+        };
+      }>("branding/get"),
+    update: (input: {
+      leagueCrestUrl: string | null;
+      leagueCrestMediaId: string | null;
+    }) =>
+      post<{
+        branding: {
+          leagueCrestUrl: string | null;
+          leagueCrestMediaId: string | null;
+        };
+      }>("branding/update", input),
   },
   live: {
     state: (matchId: number) =>

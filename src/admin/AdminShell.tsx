@@ -1,5 +1,6 @@
 import * as React from "react";
 import { BoxScoresPage } from "./BoxScoresPage";
+import { BrandingPage } from "./BrandingPage";
 import { CompetitionsPage } from "./CompetitionsPage";
 import { ExportPage } from "./ExportPage";
 import { FixturesPage } from "./FixturesPage";
@@ -20,6 +21,7 @@ const TABS = [
   { key: "fixtures", label: "Fixtures", Component: FixturesPage },
   { key: "box-scores", label: "Box Scores", Component: BoxScoresPage },
   { key: "live", label: "Live Console", Component: LiveConsolePage },
+  { key: "league", label: "League Crest", Component: BrandingPage },
   { key: "export", label: "Export", Component: ExportPage },
 ] as const;
 

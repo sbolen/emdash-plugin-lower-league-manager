@@ -10,6 +10,14 @@ import {
   type LeagueStorage,
 } from "../storage/league-storage";
 import {
+  detectCrestDimensions,
+  detectCrestMimeType,
+  MAX_CREST_BYTES,
+  MAX_CREST_DIMENSION,
+} from "../lib/crests";
+import { isAllowedPhotoUrl } from "../lib/validation";
+import { readPluginSettings } from "../settings";
+import {
   MutationError,
   createBoxScore,
   createCompetition,
@@ -134,7 +142,9 @@ function adminPostRoute(
 
 export const adminRoutes: Record<
   string,
-  PluginRouteDefinition<"none"> | PluginRouteDefinition<"json">
+  | PluginRouteDefinition<"none">
+  | PluginRouteDefinition<"json">
+  | PluginRouteDefinition<"form-data">
 > = {
   "admin/seasons/list": adminGetRoute(async (ctx) => ({
     seasons: await listSeasons(mutationContext(ctx)),
@@ -226,6 +236,110 @@ export const adminRoutes: Record<
   "admin/box-scores/delete": adminPostRoute(async (ctx) =>
     deleteBoxScore(mutationContext(ctx), ctx.input),
   ),
+
+  "admin/media/upload": definePluginRoute({
+    methods: ["POST"],
+    permission: ADMIN_ROUTE_PERMISSION,
+    request: { body: "form-data", maxBytes: 2 * 1024 * 1024 },
+    handler: (ctx) =>
+      runMutation(async () => {
+        const input = ctx.input as {
+          entries?: Array<{
+            name: string;
+            kind: "text" | "file";
+            filename?: string;
+            bytes?: Uint8Array;
+          }>;
+        };
+        const file = input.entries?.find(
+          (entry) => entry.kind === "file" && entry.bytes,
+        );
+        if (!file || !file.bytes) {
+          throw MutationError.validation(
+            "Choose a PNG, JPEG, or WebP image to upload.",
+          );
+        }
+        if (file.bytes.byteLength > MAX_CREST_BYTES) {
+          throw MutationError.validation(
+            "Crest image must be 1 MB or smaller.",
+          );
+        }
+        const mimeType = detectCrestMimeType(file.bytes);
+        if (!mimeType) {
+          throw MutationError.validation(
+            "Crest must be a PNG, JPEG, or WebP image.",
+          );
+        }
+        const dimensions = detectCrestDimensions(file.bytes, mimeType);
+        if (!dimensions) {
+          throw MutationError.validation("Could not read the crest image.");
+        }
+        if (
+          dimensions.width > MAX_CREST_DIMENSION ||
+          dimensions.height > MAX_CREST_DIMENSION
+        ) {
+          throw MutationError.validation(
+            "Crest image must be 2048 pixels or smaller on each side.",
+          );
+        }
+        if (!ctx.media?.upload) {
+          throw MutationError.validation(
+            "Media uploads are not available in this EmDash environment.",
+          );
+        }
+        const filename = file.filename || "crest";
+        const buffer = file.bytes.buffer.slice(
+          file.bytes.byteOffset,
+          file.bytes.byteOffset + file.bytes.byteLength,
+        ) as ArrayBuffer;
+        const uploaded = await ctx.media.upload(filename, mimeType, buffer);
+        return {
+          media: {
+            id: uploaded.mediaId,
+            filename,
+            url: uploaded.url,
+            mimeType,
+          },
+        };
+      }),
+  }),
+
+  "admin/branding/get": adminGetRoute(async (ctx) => {
+    const settings = await readPluginSettings(ctx.settings);
+    return {
+      branding: {
+        leagueCrestUrl: settings.leagueCrestUrl,
+        leagueCrestMediaId: settings.leagueCrestMediaId,
+      },
+    };
+  }),
+  "admin/branding/update": adminPostRoute(async (ctx) => {
+    const record = ctx.input as Record<string, unknown>;
+    const url =
+      typeof record.leagueCrestUrl === "string"
+        ? record.leagueCrestUrl.trim() || null
+        : null;
+    const mediaId =
+      typeof record.leagueCrestMediaId === "string"
+        ? record.leagueCrestMediaId.trim() || null
+        : null;
+    if (url && !isAllowedPhotoUrl(url)) {
+      throw MutationError.validation(
+        "League crest URL must be a site-relative path or an http(s) URL.",
+      );
+    }
+    await Promise.all([
+      ctx.settings.set("leagueCrestUrl", url),
+      ctx.settings.set("leagueCrestMediaId", mediaId),
+    ]);
+    const settings = await readPluginSettings(ctx.settings);
+    return {
+      branding: {
+        leagueCrestUrl: settings.leagueCrestUrl,
+        leagueCrestMediaId: settings.leagueCrestMediaId,
+      },
+    };
+  }),
 
   "admin/media/list": adminGetRoute(async (ctx) => {
     if (!ctx.media) return { media: [] };
