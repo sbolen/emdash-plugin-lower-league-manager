@@ -36,6 +36,13 @@ import {
 
 type AdminContext = RouteContext<unknown>;
 
+/**
+ * EmDash's `plugins:read` permission starts at the Editor role (level 40),
+ * allowing Editors and Admins to manage league data while keeping the
+ * generated settings form under EmDash's Admin-only `plugins:manage`.
+ */
+const ADMIN_ROUTE_PERMISSION = "plugins:read" as const;
+
 function storageFor(ctx: AdminContext): LeagueStorage {
   return getLeagueStorage(
     ctx.storage as unknown as Record<string, StorageCollection>,
@@ -90,7 +97,7 @@ function adminGetRoute(
 ): PluginRouteDefinition<"none"> {
   return definePluginRoute({
     methods: ["GET"],
-    permission: "plugins:manage",
+    permission: ADMIN_ROUTE_PERMISSION,
     request: { body: "none" },
     handler: (ctx) => runMutation(() => handler(ctx)),
   });
@@ -101,7 +108,7 @@ function adminPostRoute(
 ): PluginRouteDefinition<"json"> {
   return definePluginRoute({
     methods: ["POST"],
-    permission: "plugins:manage",
+    permission: ADMIN_ROUTE_PERMISSION,
     request: { body: "json" },
     handler: (ctx) => runMutation(() => handler(ctx)),
   });

@@ -41,7 +41,7 @@ describe("plugin definition", () => {
     expect(plugin.routes.status.public).toBeUndefined();
     expect(plugin.routes["admin/seasons/create"].public).toBeUndefined();
     expect(plugin.routes["admin/seasons/create"].permission).toBe(
-      "plugins:manage",
+      "plugins:read",
     );
     expect(plugin.hooks).toEqual({});
   });

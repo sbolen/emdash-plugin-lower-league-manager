@@ -188,10 +188,12 @@ derived from stored results.
 
 Admin write routes live under
 `/_emdash/api/plugins/lower-league-manager/admin/<resource>/<action>` (`list`,
-`create`, `update`, `delete`). They require `plugins:manage` (EmDash Admin) and
-the `X-EmDash-Request: 1` CSRF header that EmDash's `apiFetch()` sends
-automatically. The admin client surfaces validation and conflict messages from
-the mutation layer.
+`create`, `update`, `delete`). They require `plugins:read`, which EmDash grants
+to Editors and Admins (role level 40 and above), plus the `X-EmDash-Request: 1`
+CSRF header that EmDash's `apiFetch()` sends automatically. The admin client
+surfaces validation and conflict messages from the mutation layer. The
+generated plugin settings form remains under EmDash's Admin-only
+`plugins:manage` permission.
 
 The mutation layer in `src/mutations/` is also covered by unit tests directly.
 It allocates numeric IDs through an atomic KV counter seeded from existing IDs,
@@ -222,8 +224,11 @@ materialize schema defaults.
 - The plugin declares no EmDash capabilities (`content:*`, `media:*`, `users:*`,
   `network:*`) and no allowed hosts.
 - Public read routes are explicitly marked `public: true`; they are read-only.
-- `status` is private and requires the `plugins:read` permission. Private
-  plugin routes otherwise default to EmDash's `plugins:manage` permission.
+- `status` and all admin management routes are private and require
+  `plugins:read`, so EmDash Editors and Admins can manage league data while
+  lower roles are denied. The generated settings form remains Admin-only under
+  EmDash's `plugins:manage`. Private plugin routes without an explicit
+  permission otherwise default to `plugins:manage`.
 - Public components escape data through Astro, and CSV exports use RFC 4180
   quoting plus formula-injection protection.
 - Player privacy rules are preserved: only active players appear publicly, and

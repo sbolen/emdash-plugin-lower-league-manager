@@ -71,10 +71,12 @@ describe("admin routes", () => {
     kv = createFakeKV();
   });
 
-  it("declares private plugin management routes", () => {
+  it("declares private routes usable by Editors and Admins", () => {
     for (const route of Object.values(adminRoutes)) {
       expect(route.public).toBeUndefined();
-      expect(route.permission).toBe("plugins:manage");
+      // EmDash maps plugins:read to Editor (40) and above, so Editors can
+      // manage league data without full Admin privileges.
+      expect(route.permission).toBe("plugins:read");
     }
     expect(adminRoutes["admin/seasons/list"].methods).toEqual(["GET"]);
     expect(adminRoutes["admin/seasons/create"].methods).toEqual(["POST"]);
