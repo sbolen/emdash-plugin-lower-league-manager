@@ -233,8 +233,9 @@ materialize schema defaults.
 
 ## Permissions and security
 
-- The plugin declares no EmDash capabilities (`content:*`, `media:*`, `users:*`,
-  `network:*`) and no allowed hosts.
+- The plugin declares only EmDash's `media:read` capability (for the admin crest
+  media picker) and no allowed hosts; it does not use `content:*`, `users:*`, or
+  `network:*` capabilities.
 - Public read routes are explicitly marked `public: true`; they are read-only.
 - `status` and all admin management routes are private and require
   `plugins:read`, so EmDash Editors and Admins can manage league data while
