@@ -26,7 +26,12 @@ import {
   type PlayerSeasonStats,
   type StandingsRow,
 } from "./stats";
-import { parseTiebreakersJson, type TiebreakerKey } from "./validation";
+import {
+  normalizeShirtNumber,
+  parseTiebreakersJson,
+  shirtNumberSortValue,
+  type TiebreakerKey,
+} from "./validation";
 
 export interface PublicSeason {
   id: number;
@@ -106,7 +111,7 @@ export interface PublicPlayer {
 }
 
 export interface RosterMember extends PublicPlayer {
-  shirtNumber: number | null;
+  shirtNumber: string | null;
 }
 
 export interface TeamRoster {
@@ -121,7 +126,7 @@ export interface PublicPlayerProfile extends PublicPlayer {
     seasonSlug: string;
     teamName: string;
     teamSlug: string;
-    shirtNumber: number | null;
+    shirtNumber: string | null;
     isCurrent: boolean;
   }>;
 }
@@ -665,15 +670,15 @@ export async function listSquadRostersForSeason(
       slug: player.slug,
       position: player.position,
       photoUrl: player.photo_consent === 1 ? player.photo_url : null,
-      shirtNumber: member.shirt_number,
+      shirtNumber: normalizeShirtNumber(member.shirt_number),
     });
     byTeam.set(member.team_id, list);
   }
   for (const list of byTeam.values()) {
     list.sort(
       (left, right) =>
-        (left.shirtNumber ?? Number.MAX_SAFE_INTEGER) -
-          (right.shirtNumber ?? Number.MAX_SAFE_INTEGER) ||
+        shirtNumberSortValue(left.shirtNumber) -
+          shirtNumberSortValue(right.shirtNumber) ||
         left.name.localeCompare(right.name),
     );
   }
@@ -711,7 +716,7 @@ export async function getPublicPlayerBySlug(
         isCurrent: season.is_current === 1,
         teamName: team.name,
         teamSlug: team.slug,
-        shirtNumber: item.data.shirt_number,
+        shirtNumber: normalizeShirtNumber(item.data.shirt_number),
         startDate: season.start_date ?? "",
       };
     })
@@ -801,14 +806,14 @@ export async function getPublicTeamBySlug(
           slug: player.slug,
           position: player.position,
           photoUrl: player.photo_consent === 1 ? player.photo_url : null,
-          shirtNumber: item.data.shirt_number,
+          shirtNumber: normalizeShirtNumber(item.data.shirt_number),
         };
         return [member];
       })
       .sort(
         (left, right) =>
-          (left.shirtNumber ?? Number.MAX_SAFE_INTEGER) -
-            (right.shirtNumber ?? Number.MAX_SAFE_INTEGER) ||
+          shirtNumberSortValue(left.shirtNumber) -
+            shirtNumberSortValue(right.shirtNumber) ||
           left.name.localeCompare(right.name),
       );
     matches = seasonMatches.filter(
@@ -989,7 +994,7 @@ export interface LiveSquadPlayer {
   id: number;
   name: string;
   position: string | null;
-  shirtNumber: number | null;
+  shirtNumber: string | null;
 }
 
 export function formatEventMinute(minute: number, stoppageMinute = 0): string {
@@ -1174,14 +1179,14 @@ export async function listLiveSquadPlayers(
         id: player.id,
         name: getDisplayName(player),
         position: player.position,
-        shirtNumber: item.data.shirt_number,
+        shirtNumber: normalizeShirtNumber(item.data.shirt_number),
       };
       return [row];
     })
     .sort(
       (left, right) =>
-        (left.shirtNumber ?? Number.MAX_SAFE_INTEGER) -
-          (right.shirtNumber ?? Number.MAX_SAFE_INTEGER) ||
+        shirtNumberSortValue(left.shirtNumber) -
+          shirtNumberSortValue(right.shirtNumber) ||
         left.name.localeCompare(right.name),
     );
 }

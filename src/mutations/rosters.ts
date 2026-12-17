@@ -1,19 +1,19 @@
 import { collectAll, getAll, getById } from "../storage/league-storage";
 import type { SquadMemberDocument } from "../storage/schema";
+import {
+  normalizeShirtNumber,
+  parseShirtNumber,
+  shirtNumberSortValue,
+} from "../lib/validation";
 import { nowIso, type MutationContext } from "./context";
 import { MutationError } from "./errors";
-import {
-  asRecord,
-  integerValue,
-  positiveIntegerValue,
-  throwIfErrors,
-} from "./input";
+import { asRecord, positiveIntegerValue, throwIfErrors } from "./input";
 
 export interface RosterEntryInput {
   season_id: number;
   team_id: number;
   player_id: number;
-  shirt_number: number | null;
+  shirt_number: string | null;
 }
 
 function parseKeys(record: Record<string, unknown>): RosterEntryInput {
@@ -22,15 +22,13 @@ function parseKeys(record: Record<string, unknown>): RosterEntryInput {
   const team_id = positiveIntegerValue(record.team_id);
   const player_id = positiveIntegerValue(record.player_id);
   const rawShirt = record.shirt_number;
-  let shirt_number: number | null = null;
+  let shirt_number: string | null = null;
   if (rawShirt !== null && rawShirt !== undefined && rawShirt !== "") {
-    shirt_number = integerValue(rawShirt);
-    if (shirt_number === null || shirt_number < 1 || shirt_number > 99) {
-      errors.push(
-        "Shirt number must be a whole number between 1 and 99, or blank.",
-      );
-      shirt_number = null;
+    const parsed = parseShirtNumber(rawShirt);
+    if (!parsed.valid) {
+      errors.push("Shirt number must be 0, 00, or 1-99, or blank.");
     }
+    shirt_number = parsed.value;
   }
   if (season_id === null) errors.push("Choose a season.");
   if (team_id === null) errors.push("Choose a team.");
@@ -83,7 +81,7 @@ async function assertShirtAvailable(
         `${entry.season_id}:${entry.team_id}:${entry.player_id}` !== selfId &&
         entry.season_id === input.season_id &&
         entry.team_id === input.team_id &&
-        entry.shirt_number === input.shirt_number,
+        normalizeShirtNumber(entry.shirt_number) === input.shirt_number,
     )
   ) {
     throw MutationError.conflict(
@@ -100,7 +98,9 @@ export async function listRosterEntries(
     (left, right) =>
       left.season_id - right.season_id ||
       left.team_id - right.team_id ||
-      (left.shirt_number ?? 999) - (right.shirt_number ?? 999) ||
+      shirtNumberSortValue(left.shirt_number) -
+        shirtNumberSortValue(right.shirt_number) ||
+      (left.shirt_number ?? "").localeCompare(right.shirt_number ?? "") ||
       left.player_id - right.player_id,
   );
 }

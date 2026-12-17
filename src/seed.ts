@@ -287,7 +287,7 @@ export async function seedSampleLeague(storage: LeagueStorage): Promise<void> {
     season_id: 1,
     team_id: row.teamId,
     player_id: row.id,
-    shirt_number: row.number,
+    shirt_number: String(row.number),
     shirt_key: `1:${row.teamId}:${row.number}`,
     created_at: TIMESTAMP,
     updated_at: TIMESTAMP,

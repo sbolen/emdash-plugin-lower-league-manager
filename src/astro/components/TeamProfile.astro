@@ -8,7 +8,7 @@ import {
   type PublicTeamProfile,
 } from "../../lib/public-data";
 import { resolvePaths, type PublicPaths } from "../../lib/paths";
-import { formatKickoff } from "../../lib/validation";
+import { formatKickoff, formatShirtNumber } from "../../lib/validation";
 
 interface Props {
   profile: PublicTeamProfile;
@@ -140,7 +140,7 @@ const seasonQuery = context.season
                       class="numeric"
                       data-sort-value={member.shirtNumber ?? 0}
                     >
-                      {member.shirtNumber ?? "—"}
+                      {formatShirtNumber(member.shirtNumber)}
                     </td>
                     <td data-sort-value={member.name.toLowerCase()}>
                       <a href={`${paths.players}/${member.slug}`}>

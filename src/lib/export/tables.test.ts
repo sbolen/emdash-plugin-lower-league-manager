@@ -140,11 +140,29 @@ describe("CSV table builders", () => {
       {
         seasonName: "2026 Fall",
         teamName: "Riverside Athletic",
-        shirtNumber: 8,
+        shirtNumber: "8",
         playerName: "Sam Rivera",
         position: "MF",
         active: true,
         playerSlug: "sam-rivera",
+      },
+      {
+        seasonName: "2026 Fall",
+        teamName: "Riverside Athletic",
+        shirtNumber: "0",
+        playerName: "Alex Kim",
+        position: "GK",
+        active: true,
+        playerSlug: "alex-kim",
+      },
+      {
+        seasonName: "2026 Fall",
+        teamName: "Riverside Athletic",
+        shirtNumber: "00",
+        playerName: "Casey Morgan",
+        position: "DF",
+        active: true,
+        playerSlug: "casey-morgan",
       },
     ]).split("\r\n");
     expect(rosterLines[0]).toContain(
@@ -152,6 +170,12 @@ describe("CSV table builders", () => {
     );
     expect(rosterLines[1]).toContain(
       "2026 Fall,Riverside Athletic,8,Sam Rivera,MF,Yes,sam-rivera",
+    );
+    expect(rosterLines[2]).toContain(
+      "2026 Fall,Riverside Athletic,0,Alex Kim,GK,Yes,alex-kim",
+    );
+    expect(rosterLines[3]).toContain(
+      "2026 Fall,Riverside Athletic,00,Casey Morgan,DF,Yes,casey-morgan",
     );
 
     const players = playersToCsv([

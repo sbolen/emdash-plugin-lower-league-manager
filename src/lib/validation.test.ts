@@ -3,14 +3,18 @@ import {
   competitionKindLabel,
   DEFAULT_TIEBREAKERS,
   formatKickoff,
+  formatShirtNumber,
   isAllowedPhotoUrl,
   isValidIsoDate,
   isValidSlug,
   normalizeLocalDateTime,
+  normalizeShirtNumber,
   parseNonNegativeInteger,
   parsePositiveInteger,
+  parseShirtNumber,
   parseTiebreakers,
   parseTiebreakersJson,
+  shirtNumberSortValue,
   slugify,
   tiebreakerLabel,
   TIEBREAKER_OPTIONS,
@@ -50,6 +54,28 @@ describe("slug and number helpers", () => {
     expect(parseNonNegativeInteger("")).toBeNull();
     expect(parsePositiveInteger("3")).toBe(3);
     expect(parsePositiveInteger("0")).toBeNull();
+  });
+
+  it("parses and formats distinct 0 and 00 shirt numbers", () => {
+    expect(parseShirtNumber("0")).toEqual({ value: "0", valid: true });
+    expect(parseShirtNumber("00")).toEqual({ value: "00", valid: true });
+    expect(parseShirtNumber("7")).toEqual({ value: "7", valid: true });
+    expect(parseShirtNumber(0)).toEqual({ value: "0", valid: true });
+    expect(parseShirtNumber("07")).toEqual({ value: null, valid: false });
+    expect(parseShirtNumber("100")).toEqual({ value: null, valid: false });
+    expect(parseShirtNumber("")).toEqual({ value: null, valid: true });
+    expect(normalizeShirtNumber("0")).toBe("0");
+    expect(normalizeShirtNumber("00")).toBe("00");
+    expect(normalizeShirtNumber(0)).toBe("00");
+    expect(formatShirtNumber("0")).toBe("0");
+    expect(formatShirtNumber("00")).toBe("00");
+    expect(formatShirtNumber(0)).toBe("00");
+    expect(formatShirtNumber("8")).toBe("8");
+    expect(formatShirtNumber(null)).toBe("—");
+    expect(formatShirtNumber(undefined, "")).toBe("");
+    expect(shirtNumberSortValue("0")).toBe(0);
+    expect(shirtNumberSortValue("00")).toBe(0);
+    expect(shirtNumberSortValue(null)).toBe(Number.MAX_SAFE_INTEGER);
   });
 });
 

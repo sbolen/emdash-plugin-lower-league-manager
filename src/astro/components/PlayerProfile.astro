@@ -3,6 +3,7 @@ import SortableTh from "./SortableTh.astro";
 import TableSortScript from "./TableSortScript.astro";
 import type { PublicPlayerProfile } from "../../lib/public-data";
 import { resolvePaths, type PublicPaths } from "../../lib/paths";
+import { formatShirtNumber } from "../../lib/validation";
 
 interface Props {
   profile: PublicPlayerProfile;
@@ -94,7 +95,7 @@ const paths = resolvePaths(pathOverrides);
                       class="numeric"
                       data-sort-value={entry.shirtNumber ?? 0}
                     >
-                      {entry.shirtNumber ?? "—"}
+                      {formatShirtNumber(entry.shirtNumber)}
                     </td>
                   </tr>
                 ))}

@@ -141,7 +141,7 @@ describe("remaining admin models", () => {
       player_id: "3",
       shirt_number: "8",
     });
-    expect(updated.shirt_number).toBe(8);
+    expect(updated.shirt_number).toBe("8");
     expect(
       (await listRosterEntries(ctx)).some(
         (e) => e.season_id === 1 && e.player_id === 3,
@@ -157,6 +157,57 @@ describe("remaining admin models", () => {
         (e) => e.season_id === 1 && e.team_id === 3 && e.player_id === 3,
       ),
     ).toBe(false);
+  });
+
+  it("accepts 0 and 00 as distinct shirt numbers and rejects invalid formats", async () => {
+    const zero = await createRosterEntry(ctx, {
+      season_id: "1",
+      team_id: "3",
+      player_id: "4",
+      shirt_number: "0",
+    });
+    expect(zero.shirt_number).toBe("0");
+    expect(zero.shirt_key).toBe("1:3:0");
+    const doubleZero = await createRosterEntry(ctx, {
+      season_id: "1",
+      team_id: "3",
+      player_id: "3",
+      shirt_number: "00",
+    });
+    expect(doubleZero.shirt_number).toBe("00");
+    expect(doubleZero.shirt_key).toBe("1:3:00");
+    await expect(
+      createRosterEntry(ctx, {
+        season_id: "1",
+        team_id: "3",
+        player_id: "1",
+        shirt_number: "00",
+      }),
+    ).rejects.toSatisfy(
+      (e: unknown) => e instanceof MutationError && e.code === "CONFLICT",
+    );
+    await expect(
+      createRosterEntry(ctx, {
+        season_id: "1",
+        team_id: "3",
+        player_id: "1",
+        shirt_number: "01",
+      }),
+    ).rejects.toSatisfy(
+      (e: unknown) =>
+        e instanceof MutationError && /0, 00, or 1-99/.test(e.message),
+    );
+    await expect(
+      createRosterEntry(ctx, {
+        season_id: "1",
+        team_id: "3",
+        player_id: "1",
+        shirt_number: "100",
+      }),
+    ).rejects.toSatisfy(
+      (e: unknown) =>
+        e instanceof MutationError && /0, 00, or 1-99/.test(e.message),
+    );
   });
 
   it("records and updates box scores for completed matches only", async () => {

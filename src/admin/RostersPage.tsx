@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { SquadMemberDocument } from "../storage/schema";
+import { formatShirtNumber } from "../lib/validation";
 import { adminApi } from "./api";
 import {
   AdminPageHeader,
@@ -181,10 +182,11 @@ export function RostersPage() {
             <Field label="Shirt number" htmlFor="roster-shirt">
               <input
                 id="roster-shirt"
-                type="number"
-                min={1}
-                max={99}
-                step={1}
+                type="text"
+                inputMode="numeric"
+                pattern="0|00|[1-9][0-9]?"
+                maxLength={2}
+                placeholder="0 / 00 / 1-99"
                 value={form.shirt_number}
                 onChange={(e) => update("shirt_number", e.target.value)}
               />
@@ -224,7 +226,7 @@ export function RostersPage() {
                     <td>{teamName(entry.team_id)}</td>
                     <td>{playerName(entry.player_id)}</td>
                     <td className="llm-admin-numeric">
-                      {entry.shirt_number ?? "—"}
+                      {formatShirtNumber(entry.shirt_number)}
                     </td>
                     <td>
                       <div className="llm-admin-cell-actions">
@@ -237,10 +239,10 @@ export function RostersPage() {
                               season_id: String(entry.season_id),
                               team_id: String(entry.team_id),
                               player_id: String(entry.player_id),
-                              shirt_number:
-                                entry.shirt_number === null
-                                  ? ""
-                                  : String(entry.shirt_number),
+                              shirt_number: formatShirtNumber(
+                                entry.shirt_number,
+                                "",
+                              ),
                             });
                             setNotice(null);
                             setError(null);

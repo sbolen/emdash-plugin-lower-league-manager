@@ -3,6 +3,7 @@ import type {
   PublicMatch,
   StandingsTeamRow,
 } from "../public-data";
+import { formatShirtNumber } from "../validation";
 import { buildCsv } from "./csv";
 
 const csvOptions = { bom: true };
@@ -84,7 +85,7 @@ export function playerStatsToCsv(rows: PlayerStatsViewRow[]): string {
 export interface RosterExportRow {
   seasonName: string;
   teamName: string;
-  shirtNumber: number | null;
+  shirtNumber: string | null;
   playerName: string;
   position: string | null;
   active: boolean;
@@ -97,7 +98,10 @@ export function rostersToCsv(rows: RosterExportRow[]): string {
     [
       { header: "Season", value: (row) => row.seasonName },
       { header: "Team", value: (row) => row.teamName },
-      { header: "Shirt Number", value: (row) => row.shirtNumber },
+      {
+        header: "Shirt Number",
+        value: (row) => formatShirtNumber(row.shirtNumber, ""),
+      },
       { header: "Player", value: (row) => row.playerName },
       { header: "Position", value: (row) => row.position },
       { header: "Active", value: (row) => (row.active ? "Yes" : "No") },

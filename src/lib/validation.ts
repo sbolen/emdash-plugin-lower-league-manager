@@ -105,6 +105,76 @@ export function parsePositiveInteger(value: string): number | null {
   return parsed !== null && parsed > 0 ? parsed : null;
 }
 
+const SHIRT_NUMBER_PATTERN = /^(?:0|00|[1-9][0-9]?)$/;
+
+export interface ParsedShirtNumber {
+  value: string | null;
+  valid: boolean;
+}
+
+/**
+ * Validate and normalize a shirt number for storage. Shirt numbers are kept as
+ * strings so "0" and "00" remain distinct; 1-99 use no leading zeros.
+ */
+export function parseShirtNumber(value: unknown): ParsedShirtNumber {
+  if (value === null || value === undefined) {
+    return { value: null, valid: true };
+  }
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value) || value < 0 || value > 99) {
+      return { value: null, valid: false };
+    }
+    return { value: String(value), valid: true };
+  }
+  if (typeof value !== "string") {
+    return { value: null, valid: false };
+  }
+  const trimmed = value.trim();
+  if (trimmed === "") {
+    return { value: null, valid: true };
+  }
+  if (!SHIRT_NUMBER_PATTERN.test(trimmed)) {
+    return { value: null, valid: false };
+  }
+  return { value: trimmed, valid: true };
+}
+
+/**
+ * Normalize stored shirt numbers for display and public output. New records
+ * store strings ("0", "00", "7"); legacy numeric records display 0 as "00".
+ */
+export function normalizeShirtNumber(
+  value: number | string | null | undefined,
+): string | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+  if (typeof value === "number") {
+    return value === 0 ? "00" : String(value);
+  }
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+export function formatShirtNumber(
+  value: number | string | null | undefined,
+  fallback = "—",
+): string {
+  const normalized = normalizeShirtNumber(value);
+  return normalized === null ? fallback : normalized;
+}
+
+export function shirtNumberSortValue(
+  value: number | string | null | undefined,
+): number {
+  const normalized = normalizeShirtNumber(value);
+  if (normalized === null) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+}
+
 export function isValidIsoDate(value: string): boolean {
   if (!ISO_DATE_PATTERN.test(value)) {
     return false;

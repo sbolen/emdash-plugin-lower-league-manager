@@ -97,7 +97,8 @@ export interface SquadMemberDocument {
   season_id: number;
   team_id: number;
   player_id: number;
-  shirt_number: number | null;
+  /** Shirt number string preserving distinct values such as "0" and "00". */
+  shirt_number: string | null;
   /**
    * Synthetic uniqueness key for assigned shirt numbers. It is null when no
    * number is assigned so multiple unnumbered squad members are allowed.
