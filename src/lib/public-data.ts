@@ -938,6 +938,7 @@ export interface LiveEventView {
   teamName: string;
   teamSlug: string;
   eventType: MatchEventDocument["event_type"];
+  reason: string | null;
   playerName: string | null;
   playerSlug: string | null;
   assistName: string | null;
@@ -1080,6 +1081,7 @@ export async function getMatchLiveSnapshot(
       teamName: team?.name ?? `Team ${event.team_id}`,
       teamSlug: team?.slug ?? "",
       eventType: event.event_type,
+      reason: event.reason ?? null,
       playerName: player ? getDisplayName(player) : null,
       playerSlug: player?.slug ?? null,
       assistName: assist ? getDisplayName(assist) : null,

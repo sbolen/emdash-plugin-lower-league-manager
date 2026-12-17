@@ -380,9 +380,12 @@ export function LiveConsolePage() {
                             </td>
                             <td>{ev.teamName}</td>
                             <td>
-                              {EVENT_TYPES.find(
+                              {(EVENT_TYPES.find(
                                 ([v]) => v === ev.eventType,
-                              )?.[1] ?? ev.eventType}
+                              )?.[1] ?? ev.eventType) +
+                                (ev.reason === "second_yellow"
+                                  ? " (2nd yellow)"
+                                  : "")}
                             </td>
                             <td>{ev.playerName ?? "—"}</td>
                             <td>{ev.assistName ?? "—"}</td>

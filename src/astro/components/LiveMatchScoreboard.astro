@@ -47,6 +47,24 @@ const liveStateKey = [
 const isTerminal =
   snapshot.status === "completed" || snapshot.status === "cancelled";
 const seasonQuery = `?season=${encodeURIComponent(snapshot.seasonSlug)}`;
+const cardSummary = (teamId: number) => {
+  const teamEvents = snapshot.events.filter((event) => event.teamId === teamId);
+  const yellows = teamEvents.filter(
+    (event) => event.eventType === "yellow_card",
+  ).length;
+  const reds = teamEvents.filter((event) => event.eventType === "red_card");
+  return {
+    label: `🟨 ${yellows} · 🟥 ${reds.length}`,
+    dismissals: reds
+      .map((event) => {
+        const name = event.playerName ?? event.teamName;
+        return event.reason === "second_yellow" ? `${name} (2nd yellow)` : name;
+      })
+      .join(", "),
+  };
+};
+const homeCards = cardSummary(snapshot.homeTeamId);
+const awayCards = cardSummary(snapshot.awayTeamId);
 ---
 
 <div
@@ -98,6 +116,14 @@ const seasonQuery = `?season=${encodeURIComponent(snapshot.seasonSlug)}`;
       <a href={`${paths.teams}/${snapshot.homeTeamSlug}${seasonQuery}`}
         >{snapshot.homeTeamName}</a
       >
+      <span
+        class="live-cards"
+        data-live-cards="home"
+        aria-label={`${snapshot.homeTeamName} cards`}>{homeCards.label}</span
+      >
+      <span class="live-dismissals" data-live-dismissals="home">
+        {homeCards.dismissals ? `Sent off: ${homeCards.dismissals}` : ""}
+      </span>
     </div>
     <div class="live-score" data-live-score>
       {
@@ -122,6 +148,14 @@ const seasonQuery = `?season=${encodeURIComponent(snapshot.seasonSlug)}`;
       <a href={`${paths.teams}/${snapshot.awayTeamSlug}${seasonQuery}`}
         >{snapshot.awayTeamName}</a
       >
+      <span
+        class="live-cards"
+        data-live-cards="away"
+        aria-label={`${snapshot.awayTeamName} cards`}>{awayCards.label}</span
+      >
+      <span class="live-dismissals" data-live-dismissals="away">
+        {awayCards.dismissals ? `Sent off: ${awayCards.dismissals}` : ""}
+      </span>
     </div>
     <div class="live-meta">
       <span

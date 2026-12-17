@@ -159,6 +159,10 @@ export interface MatchEventDocument {
   event_type: MatchEventType;
   minute: number;
   stoppage_minute: number;
+  /** Optional detail such as "second_yellow" for an automatic red card. */
+  reason?: string | null;
+  /** Optional link to the triggering event (second yellow -> red card). */
+  related_event_id?: number | null;
   created_at: string;
 }
 

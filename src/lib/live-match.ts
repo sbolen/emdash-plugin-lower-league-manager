@@ -114,6 +114,34 @@ function createContent(
   return content;
 }
 
+function syncCards(root: HTMLElement, snapshot: LiveSnapshot): void {
+  const sides: Array<["home" | "away", number]> = [
+    ["home", snapshot.homeTeamId],
+    ["away", snapshot.awayTeamId],
+  ];
+  for (const [side, teamId] of sides) {
+    const teamEvents = snapshot.events.filter(
+      (event) => event.teamId === teamId,
+    );
+    const yellows = teamEvents.filter(
+      (event) => event.eventType === "yellow_card",
+    ).length;
+    const reds = teamEvents.filter((event) => event.eventType === "red_card");
+    const cards = root.querySelector<HTMLElement>(
+      `[data-live-cards="${side}"]`,
+    );
+    if (cards) cards.textContent = `🟨 ${yellows} · 🟥 ${reds.length}`;
+    const dismissals = root.querySelector<HTMLElement>(
+      `[data-live-dismissals="${side}"]`,
+    );
+    if (dismissals) {
+      dismissals.textContent = reds.length
+        ? `Sent off: ${reds.map((event) => `${event.playerName ?? event.teamName}${event.reason === "second_yellow" ? " (2nd yellow)" : ""}`).join(", ")}`
+        : "";
+    }
+  }
+}
+
 function renderTimeline(timeline: HTMLElement, items: TimelineItem[]): void {
   timeline.replaceChildren();
   if (items.length === 0) {
@@ -312,6 +340,7 @@ if (root) {
               minute: "2-digit",
             })} · refreshes automatically every ${refreshSeconds} seconds`;
       }
+      syncCards(root, snapshot);
       announceChange(snapshot);
     } catch {
       // Keep the current view; the next poll will retry.

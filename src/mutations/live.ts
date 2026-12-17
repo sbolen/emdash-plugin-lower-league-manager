@@ -150,7 +150,11 @@ export async function startLiveMatch(
 export async function addLiveEvent(
   ctx: MutationContext,
   rawInput: unknown,
-): Promise<{ event: MatchEventDocument; live: LiveMatchDocument }> {
+): Promise<{
+  event: MatchEventDocument;
+  events: MatchEventDocument[];
+  live: LiveMatchDocument;
+}> {
   const record = asRecord(rawInput);
   const { matchId, match } = await liveMatchFor(ctx, record);
   const live = await getById(ctx.storage.live_matches, matchId);
@@ -213,11 +217,33 @@ export async function addLiveEvent(
     );
 
   const existing = await collectAll(ctx.storage.match_events);
-  const id = await allocateId(
-    ctx,
-    "match_events",
-    existing.map((item) => item.data),
-  );
+  const allEvents = existing.map((item) => item.data);
+  if (
+    player_id !== null &&
+    (event_type === "yellow_card" || event_type === "red_card")
+  ) {
+    const playerEvents = allEvents.filter(
+      (entry) => entry.match_id === matchId && entry.player_id === player_id,
+    );
+    const hasRed = playerEvents.some(
+      (entry) => entry.event_type === "red_card",
+    );
+    const yellowCount = playerEvents.filter(
+      (entry) => entry.event_type === "yellow_card",
+    ).length;
+    if (hasRed) {
+      throw MutationError.conflict("This player has already been sent off.");
+    }
+    if (event_type === "yellow_card" && yellowCount >= 2) {
+      throw MutationError.conflict(
+        "A player cannot receive more than two yellow cards in a match.",
+      );
+    }
+  }
+
+  const allocate = (known: MatchEventDocument[]) =>
+    allocateId(ctx, "match_events", known);
+  const id = await allocate(allEvents);
   const timestamp = nowIso(ctx);
   const event: MatchEventDocument = {
     id,
@@ -228,6 +254,8 @@ export async function addLiveEvent(
     event_type,
     minute: minute!,
     stoppage_minute: stoppageMinute ?? 0,
+    reason: null,
+    related_event_id: null,
     created_at: timestamp,
   };
   await ctx.storage.match_events.put(String(id), event);
@@ -240,13 +268,51 @@ export async function addLiveEvent(
     timestamp,
   );
   await adjustStat(ctx, event, 1, timestamp);
-  return { event, live: updatedLive };
+
+  const createdEvents: MatchEventDocument[] = [event];
+  if (event_type === "yellow_card" && player_id !== null) {
+    const yellowCount =
+      allEvents.filter(
+        (entry) =>
+          entry.match_id === matchId &&
+          entry.player_id === player_id &&
+          entry.event_type === "yellow_card",
+      ).length + 1;
+    if (yellowCount === 2) {
+      const redId = await allocate([...allEvents, event]);
+      const redEvent: MatchEventDocument = {
+        id: redId,
+        match_id: matchId,
+        team_id: team_id!,
+        player_id,
+        related_player_id: null,
+        event_type: "red_card",
+        minute: minute!,
+        stoppage_minute: stoppageMinute ?? 0,
+        reason: "second_yellow",
+        related_event_id: id,
+        created_at: timestamp,
+      };
+      await ctx.storage.match_events.put(String(redId), redEvent);
+      await adjustStat(ctx, redEvent, 1, timestamp);
+      createdEvents.push(redEvent);
+    }
+  }
+  return {
+    event,
+    events: createdEvents,
+    live: updatedLive,
+  };
 }
 
 export async function undoLiveEvent(
   ctx: MutationContext,
   rawInput: unknown,
-): Promise<{ id: number; live: LiveMatchDocument }> {
+): Promise<{
+  id: number;
+  removed_event_ids: number[];
+  live: LiveMatchDocument;
+}> {
   const record = asRecord(rawInput);
   const { matchId, match } = await liveMatchFor(ctx, record);
   const live = await getById(ctx.storage.live_matches, matchId);
@@ -257,18 +323,52 @@ export async function undoLiveEvent(
   const event = await getById(ctx.storage.match_events, eventId);
   if (!event || event.match_id !== matchId)
     throw MutationError.notFound("Event not found.");
-  const timestamp = nowIso(ctx);
-  const updatedLive = await applyScoreDelta(
-    ctx,
-    live,
-    match,
-    event,
-    -1,
-    timestamp,
+  const allEvents = (await collectAll(ctx.storage.match_events)).map(
+    (item) => item.data,
   );
-  await adjustStat(ctx, event, -1, timestamp);
-  await ctx.storage.match_events.delete(String(eventId));
-  return { id: eventId, live: updatedLive };
+  const paired: MatchEventDocument[] = [event];
+  if (event.event_type === "yellow_card") {
+    const autoRed = allEvents.find(
+      (entry) =>
+        entry.event_type === "red_card" &&
+        entry.reason === "second_yellow" &&
+        (entry.related_event_id === event.id ||
+          (entry.match_id === event.match_id &&
+            entry.player_id === event.player_id &&
+            entry.minute === event.minute &&
+            entry.stoppage_minute === event.stoppage_minute)),
+    );
+    if (autoRed) paired.push(autoRed);
+  } else if (
+    event.event_type === "red_card" &&
+    event.reason === "second_yellow" &&
+    event.related_event_id != null
+  ) {
+    const trigger = await getById(
+      ctx.storage.match_events,
+      event.related_event_id,
+    );
+    if (trigger) paired.push(trigger);
+  }
+  const timestamp = nowIso(ctx);
+  let updatedLive = live;
+  for (const item of paired) {
+    updatedLive = await applyScoreDelta(
+      ctx,
+      updatedLive,
+      match,
+      item,
+      -1,
+      timestamp,
+    );
+    await adjustStat(ctx, item, -1, timestamp);
+    await ctx.storage.match_events.delete(String(item.id));
+  }
+  return {
+    id: eventId,
+    removed_event_ids: paired.map((item) => item.id),
+    live: updatedLive,
+  };
 }
 
 export async function finishLiveMatch(
