@@ -2,6 +2,7 @@ import type { PluginAdminExports } from "emdash";
 import { BoxScoresPage } from "./BoxScoresPage";
 import { CompetitionsPage } from "./CompetitionsPage";
 import { FixturesPage } from "./FixturesPage";
+import { LiveConsolePage } from "./LiveConsolePage";
 import { PlayersPage } from "./PlayersPage";
 import { RostersPage } from "./RostersPage";
 import { SeasonsPage } from "./SeasonsPage";
@@ -18,4 +19,5 @@ export const pages: PluginAdminExports["pages"] = {
   "/rosters": RostersPage,
   "/fixtures": FixturesPage,
   "/box-scores": BoxScoresPage,
+  "/live": LiveConsolePage,
 };

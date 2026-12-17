@@ -43,6 +43,12 @@ import {
   updateSeason,
   updateTeam,
   updateVenue,
+  addLiveEvent,
+  cancelLiveMatch,
+  finishLiveMatch,
+  getLiveConsoleState,
+  startLiveMatch,
+  undoLiveEvent,
   type MutationContext,
 } from "../mutations";
 
@@ -219,6 +225,25 @@ export const adminRoutes: Record<
   })),
   "admin/box-scores/delete": adminPostRoute(async (ctx) =>
     deleteBoxScore(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/live/state": adminPostRoute(async (ctx) => ({
+    snapshot: await getLiveConsoleState(mutationContext(ctx), ctx.input),
+  })),
+  "admin/live/start": adminPostRoute(async (ctx) => ({
+    live: await startLiveMatch(mutationContext(ctx), ctx.input),
+  })),
+  "admin/live/event": adminPostRoute(async (ctx) =>
+    addLiveEvent(mutationContext(ctx), ctx.input),
+  ),
+  "admin/live/undo": adminPostRoute(async (ctx) =>
+    undoLiveEvent(mutationContext(ctx), ctx.input),
+  ),
+  "admin/live/finish": adminPostRoute(async (ctx) => ({
+    match: await finishLiveMatch(mutationContext(ctx), ctx.input),
+  })),
+  "admin/live/cancel": adminPostRoute(async (ctx) =>
+    cancelLiveMatch(mutationContext(ctx), ctx.input),
   ),
 
   "admin/matches/list": adminGetRoute(async (ctx) => {

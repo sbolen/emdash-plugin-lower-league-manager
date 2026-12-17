@@ -63,6 +63,7 @@ export function createPlugin(
         { path: "/rosters", label: "Rosters", icon: "list-checks" },
         { path: "/fixtures", label: "Fixtures", icon: "soccer-ball" },
         { path: "/box-scores", label: "Box Scores", icon: "clipboard-text" },
+        { path: "/live", label: "Live Console", icon: "broadcast" },
       ],
       settingsSchema: SETTINGS_SCHEMA,
     },

@@ -10,7 +10,7 @@ keeps the public display layer accessible and mobile-friendly.
 
 **Status:** Phase 1 foundation and read-only display are implemented, along with
 the Phase 2 admin models: seasons, competitions, venues, teams, players,
-rosters, fixtures, and box scores. Live matchday controls and MCP tools remain
+rosters, fixtures, and box scores. Live matchday controls are implemented; MCP tools remain
 planned for later phases (see [Roadmap](#roadmap)).
 
 ## What is included
@@ -184,6 +184,7 @@ plugin appears in the admin sidebar with these pages:
 | Players      | `/_emdash/admin/plugins/lower-league-manager/players`      | Profiles, positions, photo consent, active status               |
 | Rosters      | `/_emdash/admin/plugins/lower-league-manager/rosters`      | Season squads and shirt numbers                                 |
 | Box Scores   | `/_emdash/admin/plugins/lower-league-manager/box-scores`   | Per-match player statistics for completed fixtures              |
+| Live Console | `/_emdash/admin/plugins/lower-league-manager/live`         | Start matches, add/undo live events, finish/cancel              |
 
 Creating or editing a completed result immediately updates the plugin's public
 standings, stats, CSV exports, and calendar feed because all aggregates remain
@@ -299,9 +300,9 @@ Seed the sample fictional league into a local EmDash host by calling
 1. **Phase 2 — Admin management:** complete for core models; future polish
    includes an EmDash media picker for crests, admin CSV exports, and optional
    MCP tools.
-2. **Phase 3 — Live matchday:** admin live console (start, event, undo,
-   finish/cancel), completed-match polling behavior, packaging docs, and final
-   accessibility/responsive verification.
+2. **Phase 3 — Live matchday:** admin live console is implemented (start, add
+   event, undo, finish/cancel). Remaining polish: browser/mobile accessibility
+   verification and public polling integration testing in a host.
 3. **Follow-ups:** import path from an existing Lower League Manager D1
    database/CSV, cached aggregate read models if league sizes require them,
    and theme widgets/embedded display blocks if desired.
