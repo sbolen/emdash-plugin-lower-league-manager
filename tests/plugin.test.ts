@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import {
+  createPlugin,
+  lowerLeagueManagerPlugin,
+  PLUGIN_ID,
+  PLUGIN_VERSION,
+  STORAGE_COLLECTIONS,
+} from "../src";
+import { readPluginSettings, resolvePluginSettings } from "../src/settings";
+
+describe("plugin definition", () => {
+  it("exports a native plugin descriptor with matching identity", () => {
+    const descriptor = lowerLeagueManagerPlugin();
+    expect(descriptor).toMatchObject({
+      id: PLUGIN_ID,
+      version: PLUGIN_VERSION,
+      format: "native",
+      entrypoint: "emdash-plugin-lower-league-manager",
+      adminEntry: "emdash-plugin-lower-league-manager/admin",
+    });
+    expect(descriptor.id).toBe("lower-league-manager");
+  });
+
+  it("registers storage, routes, and settings schema", () => {
+    const plugin = createPlugin();
+    expect(plugin.id).toBe(PLUGIN_ID);
+    expect(plugin.version).toBe(PLUGIN_VERSION);
+    expect(plugin.storage).toBe(STORAGE_COLLECTIONS);
+    expect(plugin.admin.settingsSchema?.defaultSeasonSlug).toMatchObject({
+      type: "string",
+    });
+    expect(plugin.admin.entry).toBe("emdash-plugin-lower-league-manager/admin");
+    expect(plugin.admin.pages?.map((page) => page.path)).toEqual([
+      "/seasons",
+      "/competitions",
+      "/venues",
+      "/teams",
+      "/fixtures",
+    ]);
+    expect(plugin.routes.standings.public).toBe(true);
+    expect(plugin.routes.status.public).toBeUndefined();
+    expect(plugin.routes["admin/seasons/create"].public).toBeUndefined();
+    expect(plugin.routes["admin/seasons/create"].permission).toBe(
+      "plugins:manage",
+    );
+    expect(plugin.hooks).toEqual({});
+  });
+
+  it("declares unique indexes for the constraints storage can express", () => {
+    expect(STORAGE_COLLECTIONS.seasons.uniqueIndexes).toContain("slug");
+    expect(STORAGE_COLLECTIONS.teams.uniqueIndexes).toContain("slug");
+    expect(STORAGE_COLLECTIONS.players.uniqueIndexes).toContain("slug");
+    expect(
+      STORAGE_COLLECTIONS.competition_memberships.uniqueIndexes,
+    ).toContainEqual(["competition_id", "team_id"]);
+    expect(STORAGE_COLLECTIONS.squad_members.uniqueIndexes).toContainEqual([
+      "season_id",
+      "team_id",
+      "player_id",
+    ]);
+    expect(STORAGE_COLLECTIONS.squad_members.uniqueIndexes).toContain(
+      "shirt_key",
+    );
+    expect(STORAGE_COLLECTIONS.player_match_stats.uniqueIndexes).toContainEqual(
+      ["match_id", "player_id"],
+    );
+  });
+});
+
+describe("plugin settings", () => {
+  it("applies defaults when settings are missing or invalid", () => {
+    expect(resolvePluginSettings({})).toEqual({
+      defaultSeasonSlug: null,
+      defaultCompetitionSlug: null,
+      liveRefreshSeconds: 12,
+    });
+    expect(
+      resolvePluginSettings({
+        defaultSeasonSlug: " 2026-fall ",
+        liveRefreshSeconds: 999,
+      }),
+    ).toEqual({
+      defaultSeasonSlug: "2026-fall",
+      defaultCompetitionSlug: null,
+      liveRefreshSeconds: 12,
+    });
+  });
+
+  it("reads settings through EmDash's settings access", async () => {
+    const values: Record<string, unknown> = {
+      defaultCompetitionSlug: "4th-division",
+      liveRefreshSeconds: 30,
+    };
+    const settings = {
+      get: async <T>(key: string) => (values[key] as T | undefined) ?? null,
+      getVersioned: async () => null,
+      compareAndSet: async () => ({ applied: false as const }),
+      compareAndDelete: async () => ({ applied: false }),
+      set: async () => {},
+      delete: async () => false,
+      list: async () => [],
+    };
+    expect(await readPluginSettings(settings)).toEqual({
+      defaultSeasonSlug: null,
+      defaultCompetitionSlug: "4th-division",
+      liveRefreshSeconds: 30,
+    });
+  });
+});

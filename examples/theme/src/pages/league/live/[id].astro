@@ -1,0 +1,29 @@
+---
+import LeagueLayout from "../../../layouts/LeagueLayout.astro";
+import { LiveMatchScoreboard } from "emdash-plugin-lower-league-manager/astro";
+import { loadLiveMatchPage } from "emdash-plugin-lower-league-manager/server";
+
+const { snapshot, refreshSeconds } = await loadLiveMatchPage(Astro.params.id);
+if (!snapshot) {
+  Astro.response.status = 404;
+}
+---
+
+<LeagueLayout
+  title={snapshot
+    ? `${snapshot.homeTeamName} vs ${snapshot.awayTeamName}`
+    : "Match not found"}
+>
+  {
+    snapshot ? (
+      <LiveMatchScoreboard
+        snapshot={snapshot}
+        refreshSeconds={refreshSeconds}
+      />
+    ) : (
+      <p class="empty-state">
+        Match not found. <a href="/league/fixtures">Browse fixtures</a>.
+      </p>
+    )
+  }
+</LeagueLayout>

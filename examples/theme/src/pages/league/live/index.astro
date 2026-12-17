@@ -1,0 +1,11 @@
+---
+import LeagueLayout from "../../../layouts/LeagueLayout.astro";
+import { LiveMatchesList } from "emdash-plugin-lower-league-manager/astro";
+import { loadLiveIndexPage } from "emdash-plugin-lower-league-manager/server";
+
+const { liveMatches } = await loadLiveIndexPage();
+---
+
+<LeagueLayout title="Live">
+  <LiveMatchesList liveMatches={liveMatches} />
+</LeagueLayout>

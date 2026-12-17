@@ -1,0 +1,186 @@
+import {
+  definePluginRoute,
+  type PluginRouteDefinition,
+  type RouteContext,
+  type StorageCollection,
+} from "emdash";
+import { getAll } from "../storage/league-storage";
+import {
+  getLeagueStorage,
+  type LeagueStorage,
+} from "../storage/league-storage";
+import {
+  MutationError,
+  createCompetition,
+  createMatch,
+  createSeason,
+  createTeam,
+  createVenue,
+  deleteCompetition,
+  deleteMatch,
+  deleteSeason,
+  deleteTeam,
+  deleteVenue,
+  listCompetitions,
+  listMatches,
+  listSeasons,
+  listTeams,
+  listVenues,
+  updateCompetition,
+  updateMatch,
+  updateSeason,
+  updateTeam,
+  updateVenue,
+  type MutationContext,
+} from "../mutations";
+
+type AdminContext = RouteContext<unknown>;
+
+function storageFor(ctx: AdminContext): LeagueStorage {
+  return getLeagueStorage(
+    ctx.storage as unknown as Record<string, StorageCollection>,
+  );
+}
+
+function mutationContext(ctx: AdminContext): MutationContext {
+  return {
+    storage: storageFor(ctx),
+    kv: ctx.kv,
+  };
+}
+
+export interface AdminMutationErrorResult {
+  ok: false;
+  error: {
+    code: MutationError["code"];
+    message: string;
+    errors?: string[];
+  };
+}
+
+/**
+ * EmDash wraps native plugin route failures in its own error envelope, but
+ * `PluginRouteError` instances thrown from a separately bundled plugin package
+ * do not always share a class identity with the host's handler. Return domain
+ * errors as an explicit application envelope instead; the admin client
+ * detects `ok: false` and shows the message.
+ */
+async function runMutation<T>(
+  fn: () => Promise<T> | T,
+): Promise<T | AdminMutationErrorResult> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (error instanceof MutationError) {
+      return {
+        ok: false,
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.errors ? { errors: error.errors } : {}),
+        },
+      };
+    }
+    throw error;
+  }
+}
+
+function adminGetRoute(
+  handler: (ctx: AdminContext) => Promise<unknown>,
+): PluginRouteDefinition<"none"> {
+  return definePluginRoute({
+    methods: ["GET"],
+    permission: "plugins:manage",
+    request: { body: "none" },
+    handler: (ctx) => runMutation(() => handler(ctx)),
+  });
+}
+
+function adminPostRoute(
+  handler: (ctx: AdminContext) => Promise<unknown>,
+): PluginRouteDefinition<"json"> {
+  return definePluginRoute({
+    methods: ["POST"],
+    permission: "plugins:manage",
+    request: { body: "json" },
+    handler: (ctx) => runMutation(() => handler(ctx)),
+  });
+}
+
+export const adminRoutes: Record<
+  string,
+  PluginRouteDefinition<"none"> | PluginRouteDefinition<"json">
+> = {
+  "admin/seasons/list": adminGetRoute(async (ctx) => ({
+    seasons: await listSeasons(mutationContext(ctx)),
+  })),
+  "admin/seasons/create": adminPostRoute(async (ctx) => ({
+    season: await createSeason(mutationContext(ctx), ctx.input),
+  })),
+  "admin/seasons/update": adminPostRoute(async (ctx) => ({
+    season: await updateSeason(mutationContext(ctx), ctx.input),
+  })),
+  "admin/seasons/delete": adminPostRoute(async (ctx) =>
+    deleteSeason(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/competitions/list": adminGetRoute(async (ctx) => ({
+    competitions: await listCompetitions(mutationContext(ctx)),
+  })),
+  "admin/competitions/create": adminPostRoute(async (ctx) => ({
+    competition: await createCompetition(mutationContext(ctx), ctx.input),
+  })),
+  "admin/competitions/update": adminPostRoute(async (ctx) => ({
+    competition: await updateCompetition(mutationContext(ctx), ctx.input),
+  })),
+  "admin/competitions/delete": adminPostRoute(async (ctx) =>
+    deleteCompetition(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/venues/list": adminGetRoute(async (ctx) => ({
+    venues: await listVenues(mutationContext(ctx)),
+  })),
+  "admin/venues/create": adminPostRoute(async (ctx) => ({
+    venue: await createVenue(mutationContext(ctx), ctx.input),
+  })),
+  "admin/venues/update": adminPostRoute(async (ctx) => ({
+    venue: await updateVenue(mutationContext(ctx), ctx.input),
+  })),
+  "admin/venues/delete": adminPostRoute(async (ctx) =>
+    deleteVenue(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/teams/list": adminGetRoute(async (ctx) => ({
+    teams: await listTeams(mutationContext(ctx)),
+  })),
+  "admin/teams/create": adminPostRoute(async (ctx) => ({
+    team: await createTeam(mutationContext(ctx), ctx.input),
+  })),
+  "admin/teams/update": adminPostRoute(async (ctx) => ({
+    team: await updateTeam(mutationContext(ctx), ctx.input),
+  })),
+  "admin/teams/delete": adminPostRoute(async (ctx) =>
+    deleteTeam(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/matches/list": adminGetRoute(async (ctx) => {
+    const mutation = mutationContext(ctx);
+    const [matches, liveMatches] = await Promise.all([
+      listMatches(mutation),
+      getAll(mutation.storage.live_matches),
+    ]);
+    return {
+      matches,
+      live_match_ids: liveMatches.map((live) => live.match_id),
+    };
+  }),
+  "admin/matches/create": adminPostRoute(async (ctx) => ({
+    match: await createMatch(mutationContext(ctx), ctx.input),
+  })),
+  "admin/matches/update": adminPostRoute(async (ctx) => ({
+    match: await updateMatch(mutationContext(ctx), ctx.input),
+  })),
+  "admin/matches/delete": adminPostRoute(async (ctx) =>
+    deleteMatch(mutationContext(ctx), ctx.input),
+  ),
+};

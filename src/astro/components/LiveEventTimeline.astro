@@ -1,0 +1,75 @@
+---
+import EventContent from "./EventContent.astro";
+import EventIcon from "./EventIcon.astro";
+import type { LiveEventView } from "../../lib/public-data";
+import { buildEventTimeline } from "../../lib/live-timeline";
+import { formatEventMinute } from "../../lib/public-data";
+
+interface Props {
+  events: LiveEventView[];
+  homeTeamId: number;
+  awayTeamId: number;
+  heading?: string;
+}
+
+const { events, homeTeamId, awayTeamId, heading = "Events" } = Astro.props;
+const timelineItems = buildEventTimeline(events, homeTeamId, awayTeamId);
+---
+
+<section
+  class="panel stack live-events-panel"
+  aria-labelledby="timeline-heading"
+>
+  <h2 id="timeline-heading" class="events-heading">{heading}</h2>
+  <ol class="event-feed" data-live-timeline>
+    {
+      timelineItems.length === 0 ? (
+        <li class="event-feed-empty hint">No events recorded yet.</li>
+      ) : (
+        timelineItems.map((item) =>
+          item.kind === "divider" ? (
+            <li class="event-divider">
+              <span class="event-divider-label">{item.label}</span>
+            </li>
+          ) : (
+            <li class:list={["event-row", `event-row--${item.side}`]}>
+              <div
+                class:list={[
+                  "event-content",
+                  "event-content--home",
+                  item.side !== "home" && "event-content--empty",
+                ]}
+              >
+                <EventContent item={item} side="home" />
+              </div>
+              <div class="event-icon-slot">
+                {item.side === "home" && <EventIcon icon={item.icon} />}
+              </div>
+              <div
+                class="event-minute"
+                aria-label={`Minute ${formatEventMinute(item.minute, item.stoppageMinute)}`}
+              >
+                <span>{item.minute}'</span>
+                {item.stoppageMinute > 0 && (
+                  <span class="event-minute-added">+{item.stoppageMinute}</span>
+                )}
+              </div>
+              <div class="event-icon-slot">
+                {item.side === "away" && <EventIcon icon={item.icon} />}
+              </div>
+              <div
+                class:list={[
+                  "event-content",
+                  "event-content--away",
+                  item.side !== "away" && "event-content--empty",
+                ]}
+              >
+                <EventContent item={item} side="away" />
+              </div>
+            </li>
+          ),
+        )
+      )
+    }
+  </ol>
+</section>

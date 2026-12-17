@@ -1,0 +1,36 @@
+---
+import {
+  GOAL_ICON_SVG,
+  PENALTY_SAVED_ICON_SVG,
+  PENALTY_SCORED_ICON_SVG,
+  type TimelineEventItem,
+} from "../../lib/live-timeline";
+
+interface Props {
+  icon: TimelineEventItem["icon"];
+}
+
+const { icon } = Astro.props;
+const svg =
+  icon === "goal"
+    ? GOAL_ICON_SVG
+    : icon === "penalty_scored"
+      ? PENALTY_SCORED_ICON_SVG
+      : icon === "penalty_saved"
+        ? PENALTY_SAVED_ICON_SVG
+        : null;
+---
+
+{
+  svg ? (
+    <span class="event-icon" aria-hidden="true" set:html={svg} />
+  ) : (
+    <span
+      class:list={[
+        "event-card",
+        icon === "yellow_card" ? "event-card--yellow" : "event-card--red",
+      ]}
+      aria-hidden="true"
+    />
+  )
+}

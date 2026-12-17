@@ -1,0 +1,206 @@
+---
+import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import type { PlayerStatsViewRow, PublicContext } from "../../lib/public-data";
+import { resolvePaths, withQuery, type PublicPaths } from "../../lib/paths";
+
+interface Props {
+  context: PublicContext;
+  rows: PlayerStatsViewRow[];
+  paths?: Partial<PublicPaths>;
+}
+
+const { context, rows, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const playerStatsCsvHref =
+  context.season && context.competition
+    ? withQuery(`${paths.apiBase}/csv/player-stats`, {
+        season: context.season.slug,
+        competition: context.competition.slug,
+      })
+    : null;
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Player stats</h1>
+      {
+        context.season && context.competition && (
+          <p>
+            {context.season.name} · {context.competition.name}
+          </p>
+        )
+      }
+    </div>
+    {
+      playerStatsCsvHref && (
+        <a class="btn btn-secondary" href={playerStatsCsvHref}>
+          Export CSV
+        </a>
+      )
+    }
+  </div>
+
+  {
+    context.seasons.length === 0 ? (
+      <p class="empty-state">
+        No seasons or competitions have been published yet.
+      </p>
+    ) : (
+      <>
+        <SeasonCompetitionPicker
+          seasons={context.seasons}
+          season={context.season}
+          competitions={context.competitions}
+          competition={context.competition}
+          actionPath={paths.playerStats}
+        />
+
+        {!context.competition ? (
+          <p class="empty-state">
+            This season has no competitions or divisions yet.
+          </p>
+        ) : rows.length === 0 ? (
+          <p class="empty-state">
+            No player box scores have been recorded for this competition yet.
+          </p>
+        ) : (
+          <div class="stack">
+            <div class="table-wrap">
+              <table
+                class="data-table"
+                data-sortable
+                aria-label="Player statistics"
+              >
+                <thead>
+                  <tr>
+                    <SortableTh label="Player" sortKey="player" />
+                    <SortableTh label="Team" sortKey="team" />
+                    <SortableTh label="Pos" sortKey="position" />
+                    <SortableTh
+                      label="App"
+                      sortKey="appearances"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="Starts"
+                      sortKey="starts"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="Min"
+                      sortKey="minutes"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="Goals"
+                      sortKey="goals"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="Assists"
+                      sortKey="assists"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="YC"
+                      sortKey="yellow"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="RC"
+                      sortKey="red"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="CS"
+                      sortKey="clean_sheets"
+                      sortType="number"
+                      numeric
+                    />
+                    <SortableTh
+                      label="GA"
+                      sortKey="goals_conceded"
+                      sortType="number"
+                      numeric
+                    />
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr>
+                      <td data-sort-value={row.playerName.toLowerCase()}>
+                        {row.playerSlug ? (
+                          <a href={`${paths.players}/${row.playerSlug}`}>
+                            {row.playerName}
+                          </a>
+                        ) : (
+                          row.playerName
+                        )}
+                      </td>
+                      <td data-sort-value={row.teamName.toLowerCase()}>
+                        {row.teamSlug ? (
+                          <a
+                            href={`${paths.teams}/${row.teamSlug}?season=${encodeURIComponent(context.season?.slug ?? "")}`}
+                          >
+                            {row.teamName}
+                          </a>
+                        ) : (
+                          row.teamName
+                        )}
+                      </td>
+                      <td>{row.position ?? "—"}</td>
+                      <td class="numeric" data-sort-value={row.appearances}>
+                        {row.appearances}
+                      </td>
+                      <td class="numeric" data-sort-value={row.starts}>
+                        {row.starts}
+                      </td>
+                      <td class="numeric" data-sort-value={row.minutesPlayed}>
+                        {row.minutesPlayed}
+                      </td>
+                      <td class="numeric" data-sort-value={row.goals}>
+                        {row.goals}
+                      </td>
+                      <td class="numeric" data-sort-value={row.assists}>
+                        {row.assists}
+                      </td>
+                      <td class="numeric" data-sort-value={row.yellowCards}>
+                        {row.yellowCards}
+                      </td>
+                      <td class="numeric" data-sort-value={row.redCards}>
+                        {row.redCards}
+                      </td>
+                      <td class="numeric" data-sort-value={row.cleanSheets}>
+                        {row.cleanSheets}
+                      </td>
+                      <td class="numeric" data-sort-value={row.goalsConceded}>
+                        {row.goalsConceded}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p class="hint">
+              Click a column heading to sort. Only completed matches count; an
+              appearance requires a start or minutes played. CS = clean sheets,
+              GA = goals conceded (goalkeepers).
+            </p>
+          </div>
+        )}
+      </>
+    )
+  }
+</div>
+
+<TableSortScript />

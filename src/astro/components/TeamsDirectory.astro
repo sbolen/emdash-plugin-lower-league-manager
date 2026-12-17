@@ -1,0 +1,109 @@
+---
+import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import type { PublicContext, PublicTeam } from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+
+interface TeamDirectoryEntry extends PublicTeam {
+  competitions: string[];
+  crestUrl: string | null;
+}
+
+interface Props {
+  context: PublicContext;
+  teams: TeamDirectoryEntry[];
+  paths?: Partial<PublicPaths>;
+}
+
+const { context, teams, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const seasonQuery = context.season
+  ? `?season=${encodeURIComponent(context.season.slug)}`
+  : "";
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Teams</h1>
+      {
+        context.season && (
+          <p>{context.season.name} — club profiles and division opponents</p>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    context.seasons.length > 0 && (
+      <SeasonCompetitionPicker
+        seasons={context.seasons}
+        season={context.season}
+        actionPath={paths.teams}
+        includeCompetition={false}
+      />
+    )
+  }
+
+  {
+    teams.length === 0 ? (
+      <p class="empty-state">No teams have been published yet.</p>
+    ) : (
+      <div class="table-wrap">
+        <table class="data-table" data-sortable aria-label="Teams">
+          <thead>
+            <tr>
+              <SortableTh label="Team" sortKey="team" />
+              <SortableTh label="Short name" sortKey="short_name" />
+              <SortableTh label="Home venue" sortKey="venue" />
+              <SortableTh
+                label="Competitions this season"
+                sortKey="competitions"
+              />
+            </tr>
+          </thead>
+          <tbody>
+            {teams.map((team) => (
+              <tr>
+                <td data-sort-value={team.name.toLowerCase()}>
+                  <span class="team-cell">
+                    {team.crestUrl && (
+                      <img
+                        class="team-crest-thumb"
+                        src={team.crestUrl}
+                        alt=""
+                        width="28"
+                        height="28"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                    <a href={`${paths.teams}/${team.slug}${seasonQuery}`}>
+                      {team.name}
+                    </a>
+                  </span>
+                </td>
+                <td>{team.short_name ?? "—"}</td>
+                <td
+                  data-sort-value={(team.home_venue_name ?? "").toLowerCase()}
+                >
+                  {team.home_venue_name ?? "—"}
+                </td>
+                <td
+                  data-sort-value={team.competitions.join(", ").toLowerCase()}
+                >
+                  {team.competitions.length > 0
+                    ? team.competitions.join(", ")
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</div>
+
+<TableSortScript />

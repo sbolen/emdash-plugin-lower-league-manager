@@ -1,0 +1,27 @@
+---
+interface Props {
+  label: string;
+  sortKey: string;
+  sortType?: "text" | "number";
+  numeric?: boolean;
+}
+
+const { label, sortKey, sortType = "text", numeric = false } = Astro.props;
+---
+
+<th
+  scope="col"
+  class={numeric ? "sort-th numeric" : "sort-th"}
+  aria-sort="none"
+>
+  <button
+    class="sort-button"
+    type="button"
+    data-sort-key={sortKey}
+    data-sort-type={sortType}
+    aria-label={`Sort by ${label}`}
+  >
+    {label}
+    <span class="sort-indicator" aria-hidden="true"></span>
+  </button>
+</th>

@@ -1,0 +1,304 @@
+---
+import FormBadges from "./FormBadges.astro";
+import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import {
+  formatMatchScore,
+  type PublicContext,
+  type PublicMatch,
+  type StandingsTeamRow,
+} from "../../lib/public-data";
+import { resolvePaths, withQuery, type PublicPaths } from "../../lib/paths";
+import { formatKickoff } from "../../lib/validation";
+
+interface Props {
+  context: PublicContext;
+  standings: StandingsTeamRow[];
+  completedMatches: PublicMatch[];
+  paths?: Partial<PublicPaths>;
+}
+
+const {
+  context,
+  standings,
+  completedMatches,
+  paths: pathOverrides,
+} = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const matchesNewestFirst = completedMatches.slice().reverse();
+const teamStatsCsvHref =
+  context.season && context.competition
+    ? withQuery(`${paths.apiBase}/csv/team-stats`, {
+        season: context.season.slug,
+        competition: context.competition.slug,
+      })
+    : null;
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Team stats</h1>
+      {
+        context.season && context.competition && (
+          <p>
+            {context.season.name} · {context.competition.name}
+          </p>
+        )
+      }
+    </div>
+    {
+      teamStatsCsvHref && (
+        <a class="btn btn-secondary" href={teamStatsCsvHref}>
+          Export CSV
+        </a>
+      )
+    }
+  </div>
+
+  {
+    context.seasons.length === 0 ? (
+      <p class="empty-state">
+        No seasons or competitions have been published yet.
+      </p>
+    ) : (
+      <>
+        <SeasonCompetitionPicker
+          seasons={context.seasons}
+          season={context.season}
+          competitions={context.competitions}
+          competition={context.competition}
+          actionPath={paths.teamStats}
+        />
+
+        {!context.competition ? (
+          <p class="empty-state">
+            This season has no competitions or divisions yet.
+          </p>
+        ) : (
+          <div class="stack-lg">
+            <section class="stack" aria-labelledby="team-table-heading">
+              <h2 id="team-table-heading">Season table</h2>
+              {standings.length === 0 ? (
+                <p class="empty-state">
+                  No teams are entered in this competition yet.
+                </p>
+              ) : (
+                <div class="table-wrap">
+                  <table
+                    class="data-table standings-table"
+                    data-sortable
+                    aria-label="Season table"
+                  >
+                    <thead>
+                      <tr>
+                        <SortableTh
+                          label="#"
+                          sortKey="position"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh label="Team" sortKey="team" />
+                        <SortableTh
+                          label="P"
+                          sortKey="played"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="W"
+                          sortKey="won"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="D"
+                          sortKey="drawn"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="L"
+                          sortKey="lost"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="GF"
+                          sortKey="goals_for"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="GA"
+                          sortKey="goals_against"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="GD"
+                          sortKey="goal_difference"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="Pts"
+                          sortKey="points"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh
+                          label="CS"
+                          sortKey="clean_sheets"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh label="Form" sortKey="form" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {standings.map((row) => (
+                        <tr>
+                          <td class="numeric" data-sort-value={row.position}>
+                            {row.position}
+                          </td>
+                          <td data-sort-value={row.teamName.toLowerCase()}>
+                            <a
+                              href={`${paths.teams}/${row.teamSlug}?season=${encodeURIComponent(context.season?.slug ?? "")}`}
+                            >
+                              {row.teamName}
+                            </a>
+                          </td>
+                          <td class="numeric" data-sort-value={row.played}>
+                            {row.played}
+                          </td>
+                          <td class="numeric" data-sort-value={row.won}>
+                            {row.won}
+                          </td>
+                          <td class="numeric" data-sort-value={row.drawn}>
+                            {row.drawn}
+                          </td>
+                          <td class="numeric" data-sort-value={row.lost}>
+                            {row.lost}
+                          </td>
+                          <td class="numeric" data-sort-value={row.goalsFor}>
+                            {row.goalsFor}
+                          </td>
+                          <td
+                            class="numeric"
+                            data-sort-value={row.goalsAgainst}
+                          >
+                            {row.goalsAgainst}
+                          </td>
+                          <td
+                            class="numeric"
+                            data-sort-value={row.goalDifference}
+                          >
+                            {row.goalDifference > 0
+                              ? `+${row.goalDifference}`
+                              : row.goalDifference}
+                          </td>
+                          <td class="numeric" data-sort-value={row.points}>
+                            <strong>{row.points}</strong>
+                          </td>
+                          <td class="numeric" data-sort-value={row.cleanSheets}>
+                            {row.cleanSheets}
+                          </td>
+                          <td data-sort-value={row.form.join("")}>
+                            <FormBadges form={row.form} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p class="hint">
+                P = played, W/D/L = wins/draws/losses, GF/GA/GD = goals
+                for/against/difference, Pts = points, CS = clean sheets, Form =
+                last five results oldest to newest.
+              </p>
+            </section>
+
+            <section class="stack" aria-labelledby="results-heading">
+              <h2 id="results-heading">Match results</h2>
+              {matchesNewestFirst.length === 0 ? (
+                <p class="empty-state">
+                  No completed results have been entered yet.
+                </p>
+              ) : (
+                <div class="table-wrap">
+                  <table
+                    class="data-table"
+                    data-sortable
+                    aria-label="Match results"
+                  >
+                    <thead>
+                      <tr>
+                        <SortableTh label="Kickoff" sortKey="kickoff" />
+                        <SortableTh label="Match" sortKey="match" />
+                        <SortableTh
+                          label="Score"
+                          sortKey="score"
+                          sortType="number"
+                          numeric
+                        />
+                        <SortableTh label="Venue" sortKey="venue" />
+                        <SortableTh
+                          label="Matchweek"
+                          sortKey="matchweek"
+                          sortType="number"
+                          numeric
+                        />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matchesNewestFirst.map((match) => (
+                        <tr>
+                          <td data-sort-value={match.kickoffAt}>
+                            {formatKickoff(match.kickoffAt)}
+                          </td>
+                          <td
+                            data-sort-value={`${match.homeTeamName} ${match.awayTeamName}`.toLowerCase()}
+                          >
+                            <a
+                              href={`${paths.teams}/${match.homeTeamSlug}?season=${encodeURIComponent(context.season?.slug ?? "")}`}
+                            >
+                              {match.homeTeamName}
+                            </a>{" "}
+                            vs{" "}
+                            <a
+                              href={`${paths.teams}/${match.awayTeamSlug}?season=${encodeURIComponent(context.season?.slug ?? "")}`}
+                            >
+                              {match.awayTeamName}
+                            </a>
+                          </td>
+                          <td
+                            class="numeric"
+                            data-sort-value={match.homeScore ?? 0}
+                          >
+                            {formatMatchScore(match)}
+                          </td>
+                          <td>{match.venueName ?? "—"}</td>
+                          <td
+                            class="numeric"
+                            data-sort-value={match.matchweek ?? 0}
+                          >
+                            {match.matchweek ?? "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </>
+    )
+  }
+</div>
+
+<TableSortScript />

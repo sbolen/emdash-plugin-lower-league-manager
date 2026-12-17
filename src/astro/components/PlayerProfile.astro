@@ -1,0 +1,113 @@
+---
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import type { PublicPlayerProfile } from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+
+interface Props {
+  profile: PublicPlayerProfile;
+  paths?: Partial<PublicPaths>;
+}
+
+const { profile, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{profile.name}</h1>
+      <p>
+        {profile.position ? `Position: ${profile.position}` : "Player profile"}
+      </p>
+    </div>
+    <a class="btn btn-secondary" href={paths.players}> Back to players </a>
+  </div>
+
+  <div class="stack-lg">
+    <section class="panel" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Player details</h2>
+      <div class="profile-header">
+        {
+          profile.photoUrl && (
+            <img
+              class="profile-photo"
+              src={profile.photoUrl}
+              alt={`Portrait of ${profile.name}`}
+              width="192"
+              height="192"
+              loading="lazy"
+            />
+          )
+        }
+        <dl class="detail-list">
+          <dt>Position</dt>
+          <dd>{profile.position ?? "Not listed"}</dd>
+          <dt>Bio</dt>
+          <dd>{profile.bio ?? "No biography has been added yet."}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="roster-history-heading">
+      <h2 id="roster-history-heading">Squad history</h2>
+      {
+        profile.rosters.length === 0 ? (
+          <p class="empty-state">
+            No squad assignments have been recorded for this player.
+          </p>
+        ) : (
+          <div class="table-wrap">
+            <table class="data-table" data-sortable aria-label="Squad history">
+              <thead>
+                <tr>
+                  <SortableTh label="Season" sortKey="season" />
+                  <SortableTh label="Team" sortKey="team" />
+                  <SortableTh
+                    label="Shirt number"
+                    sortKey="number"
+                    sortType="number"
+                    numeric
+                  />
+                </tr>
+              </thead>
+              <tbody>
+                {profile.rosters.map((entry) => (
+                  <tr>
+                    <td data-sort-value={entry.seasonName.toLowerCase()}>
+                      {entry.seasonName}
+                      {entry.isCurrent && (
+                        <>
+                          {" "}
+                          <span class="badge badge-accent">Current</span>
+                        </>
+                      )}
+                    </td>
+                    <td data-sort-value={entry.teamName.toLowerCase()}>
+                      <a
+                        href={`${paths.teams}/${entry.teamSlug}?season=${encodeURIComponent(entry.seasonSlug)}`}
+                      >
+                        {entry.teamName}
+                      </a>
+                    </td>
+                    <td
+                      class="numeric"
+                      data-sort-value={entry.shirtNumber ?? 0}
+                    >
+                      {entry.shirtNumber ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
+      <p class="hint">
+        <a href={paths.playerStats}>View season player statistics</a>
+      </p>
+    </section>
+  </div>
+</div>
+
+<TableSortScript />

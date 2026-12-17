@@ -1,0 +1,15 @@
+---
+import LeagueLayout from "../../layouts/LeagueLayout.astro";
+import { LeagueTable } from "emdash-plugin-lower-league-manager/astro";
+import { loadTablePage } from "emdash-plugin-lower-league-manager/server";
+
+const { context, standings, selectedColumns } = await loadTablePage(Astro.url);
+---
+
+<LeagueLayout title="League Table">
+  <LeagueTable
+    context={context}
+    standings={standings}
+    selectedColumns={selectedColumns}
+  />
+</LeagueLayout>

@@ -1,0 +1,22 @@
+---
+import LeagueLayout from "../../../layouts/LeagueLayout.astro";
+import { PlayerProfile } from "emdash-plugin-lower-league-manager/astro";
+import { loadPlayerProfilePage } from "emdash-plugin-lower-league-manager/server";
+
+const profile = await loadPlayerProfilePage(Astro.params.slug ?? "");
+if (!profile) {
+  Astro.response.status = 404;
+}
+---
+
+<LeagueLayout title={profile ? profile.name : "Player not found"}>
+  {
+    profile ? (
+      <PlayerProfile profile={profile} />
+    ) : (
+      <p class="empty-state">
+        Player not found. <a href="/league/players">Browse all players</a>.
+      </p>
+    )
+  }
+</LeagueLayout>

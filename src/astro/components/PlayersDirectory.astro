@@ -1,0 +1,149 @@
+---
+import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import type {
+  PublicContext,
+  PublicPlayer,
+  TeamRoster,
+} from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+
+interface Props {
+  context: PublicContext;
+  rosters: TeamRoster[];
+  activePlayers: PublicPlayer[];
+  paths?: Partial<PublicPaths>;
+}
+
+const { context, rosters, activePlayers, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const seasonQuery = context.season
+  ? `?season=${encodeURIComponent(context.season.slug)}`
+  : "";
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Players</h1>
+      {
+        context.season && (
+          <p>{context.season.name} — squad rosters and player profiles</p>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    context.seasons.length > 0 && (
+      <SeasonCompetitionPicker
+        seasons={context.seasons}
+        season={context.season}
+        actionPath={paths.players}
+        includeCompetition={false}
+      />
+    )
+  }
+
+  <div class="stack-lg">
+    <section class="stack" aria-labelledby="rosters-heading">
+      <h2 id="rosters-heading">Squad rosters</h2>
+      {
+        rosters.length === 0 ? (
+          <p class="empty-state">
+            No players have been assigned to season rosters yet.
+          </p>
+        ) : (
+          rosters.map((entry) => (
+            <div class="panel stack">
+              <h3>
+                <a href={`${paths.teams}/${entry.team.slug}${seasonQuery}`}>
+                  {entry.team.name}
+                </a>
+              </h3>
+              <div class="table-wrap">
+                <table
+                  class="data-table"
+                  data-sortable
+                  aria-label={`${entry.team.name} squad roster`}
+                >
+                  <thead>
+                    <tr>
+                      <SortableTh
+                        label="No."
+                        sortKey="number"
+                        sortType="number"
+                        numeric
+                      />
+                      <SortableTh label="Player" sortKey="player" />
+                      <SortableTh label="Position" sortKey="position" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entry.members.map((member) => (
+                      <tr>
+                        <td
+                          class="numeric"
+                          data-sort-value={member.shirtNumber ?? 0}
+                        >
+                          {member.shirtNumber ?? "—"}
+                        </td>
+                        <td data-sort-value={member.name.toLowerCase()}>
+                          <a href={`${paths.players}/${member.slug}`}>
+                            {member.name}
+                          </a>
+                        </td>
+                        <td>{member.position ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))
+        )
+      }
+    </section>
+
+    <section class="stack" aria-labelledby="all-players-heading">
+      <h2 id="all-players-heading">All active players</h2>
+      {
+        activePlayers.length === 0 ? (
+          <p class="empty-state">
+            No active player profiles have been published yet.
+          </p>
+        ) : (
+          <div class="table-wrap">
+            <table
+              class="data-table"
+              data-sortable
+              aria-label="All active players"
+            >
+              <thead>
+                <tr>
+                  <SortableTh label="Player" sortKey="player" />
+                  <SortableTh label="Position" sortKey="position" />
+                </tr>
+              </thead>
+              <tbody>
+                {activePlayers.map((player) => (
+                  <tr>
+                    <td data-sort-value={player.name.toLowerCase()}>
+                      <a href={`${paths.players}/${player.slug}`}>
+                        {player.name}
+                      </a>
+                    </td>
+                    <td>{player.position ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
+    </section>
+  </div>
+</div>
+
+<TableSortScript />

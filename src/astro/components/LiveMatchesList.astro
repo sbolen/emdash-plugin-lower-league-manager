@@ -1,0 +1,42 @@
+---
+import type { LiveMatchSummary } from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+
+interface Props {
+  liveMatches: LiveMatchSummary[];
+  paths?: Partial<PublicPaths>;
+}
+
+const { liveMatches, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Live matchday</h1>
+      <p>Matches currently in progress.</p>
+    </div>
+  </div>
+
+  {
+    liveMatches.length === 0 ? (
+      <p class="empty-state">
+        No matches are live right now.{" "}
+        <a href={paths.fixtures}>Browse fixtures and results</a>.
+      </p>
+    ) : (
+      <div class="stack">
+        {liveMatches.map((match) => (
+          <a class="action-tile" href={`${paths.live}/${match.id}`}>
+            <strong>
+              {match.homeTeamName} {match.homeScore}–{match.awayScore}{" "}
+              {match.awayTeamName}
+            </strong>
+            <span>{match.competitionName} · Live · open match center</span>
+          </a>
+        ))}
+      </div>
+    )
+  }
+</div>

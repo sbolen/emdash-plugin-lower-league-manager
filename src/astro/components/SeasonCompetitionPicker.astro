@@ -1,0 +1,51 @@
+---
+import type { PublicCompetition, PublicSeason } from "../../lib/public-data";
+
+interface Props {
+  seasons: PublicSeason[];
+  season: PublicSeason | null;
+  competitions?: PublicCompetition[];
+  competition?: PublicCompetition | null;
+  actionPath: string;
+  includeCompetition?: boolean;
+}
+
+const {
+  seasons,
+  season,
+  competitions = [],
+  competition = null,
+  actionPath,
+  includeCompetition = true,
+} = Astro.props;
+---
+
+<form class="filter-bar" method="get" action={actionPath}>
+  <div class="field">
+    <label for="season">Season</label>
+    <select class="form-control" id="season" name="season">
+      {
+        seasons.map((entry) => (
+          <option value={entry.slug} selected={season?.id === entry.id}>
+            {entry.name}
+          </option>
+        ))
+      }
+    </select>
+  </div>
+  {
+    includeCompetition && (
+      <div class="field">
+        <label for="competition">Competition</label>
+        <select class="form-control" id="competition" name="competition">
+          {competitions.map((entry) => (
+            <option value={entry.slug} selected={competition?.id === entry.id}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    )
+  }
+  <button class="btn btn-secondary" type="submit"> Update </button>
+</form>

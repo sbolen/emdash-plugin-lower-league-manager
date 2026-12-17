@@ -1,0 +1,229 @@
+---
+import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
+import SortableTh from "./SortableTh.astro";
+import TableSortScript from "./TableSortScript.astro";
+import {
+  formatMatchScore,
+  type PublicContext,
+  type PublicTeamProfile,
+} from "../../lib/public-data";
+import { resolvePaths, type PublicPaths } from "../../lib/paths";
+import { formatKickoff } from "../../lib/validation";
+
+interface Props {
+  profile: PublicTeamProfile;
+  context: PublicContext;
+  paths?: Partial<PublicPaths>;
+}
+
+const { profile, context, paths: pathOverrides } = Astro.props;
+const paths = resolvePaths(pathOverrides);
+const seasonQuery = context.season
+  ? `?season=${encodeURIComponent(context.season.slug)}`
+  : "";
+---
+
+<div class="llm-page">
+  <div class="page-header">
+    <div class="team-title-row">
+      {
+        profile.team.crestUrl && (
+          <img
+            class="team-crest"
+            src={profile.team.crestUrl}
+            alt={`${profile.team.name} crest`}
+            width="80"
+            height="80"
+            decoding="async"
+          />
+        )
+      }
+      <div>
+        <h1 class="page-title">{profile.team.name}</h1>
+        <p>{context.season ? context.season.name : "Team profile"}</p>
+      </div>
+    </div>
+    <a class="btn btn-secondary" href={`${paths.teams}${seasonQuery}`}>
+      Back to teams
+    </a>
+  </div>
+
+  {
+    context.seasons.length > 0 && (
+      <SeasonCompetitionPicker
+        seasons={context.seasons}
+        season={context.season}
+        actionPath={`${paths.teams}/${profile.team.slug}`}
+        includeCompetition={false}
+      />
+    )
+  }
+
+  <div class="stack-lg">
+    <section class="panel" aria-labelledby="team-info-heading">
+      <h2 id="team-info-heading">Team details</h2>
+      <dl class="detail-list">
+        {
+          profile.team.shortName && (
+            <>
+              <dt>Short name</dt>
+              <dd>{profile.team.shortName}</dd>
+            </>
+          )
+        }
+        <dt>Home venue</dt>
+        <dd>
+          {profile.team.venueName ?? "Not listed"}
+          {
+            profile.team.venueName &&
+              (profile.team.venueCity || profile.team.venueRegion) && (
+                <>
+                  {" "}
+                  ·{" "}
+                  {[profile.team.venueCity, profile.team.venueRegion]
+                    .filter(Boolean)
+                    .join(", ")}
+                </>
+              )
+          }
+        </dd>
+        <dt>Competitions this season</dt>
+        <dd>
+          {
+            profile.competitions.length === 0
+              ? "Not entered in a competition for this season"
+              : profile.competitions.map((competition, index) => (
+                  <>
+                    {index > 0 && ", "}
+                    <a
+                      href={`${paths.table}?season=${encodeURIComponent(context.season?.slug ?? "")}&competition=${encodeURIComponent(competition.slug)}`}
+                    >
+                      {competition.name}
+                    </a>
+                  </>
+                ))
+          }
+        </dd>
+      </dl>
+    </section>
+
+    <section class="stack" aria-labelledby="team-roster-heading">
+      <h2 id="team-roster-heading">Squad</h2>
+      {
+        profile.roster.length === 0 ? (
+          <p class="empty-state">
+            No players have been assigned to this team for this season.
+          </p>
+        ) : (
+          <div class="table-wrap">
+            <table
+              class="data-table"
+              data-sortable
+              aria-label={`${profile.team.name} squad`}
+            >
+              <thead>
+                <tr>
+                  <SortableTh
+                    label="No."
+                    sortKey="number"
+                    sortType="number"
+                    numeric
+                  />
+                  <SortableTh label="Player" sortKey="player" />
+                  <SortableTh label="Position" sortKey="position" />
+                </tr>
+              </thead>
+              <tbody>
+                {profile.roster.map((member) => (
+                  <tr>
+                    <td
+                      class="numeric"
+                      data-sort-value={member.shirtNumber ?? 0}
+                    >
+                      {member.shirtNumber ?? "—"}
+                    </td>
+                    <td data-sort-value={member.name.toLowerCase()}>
+                      <a href={`${paths.players}/${member.slug}`}>
+                        {member.name}
+                      </a>
+                    </td>
+                    <td>{member.position ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
+    </section>
+
+    <section class="stack" aria-labelledby="team-fixtures-heading">
+      <h2 id="team-fixtures-heading">Fixtures &amp; results</h2>
+      {
+        profile.matches.length === 0 ? (
+          <p class="empty-state">
+            No fixtures have been entered for this team this season.
+          </p>
+        ) : (
+          <div class="table-wrap">
+            <table
+              class="data-table"
+              data-sortable
+              aria-label={`${profile.team.name} fixtures and results`}
+            >
+              <thead>
+                <tr>
+                  <SortableTh label="Kickoff" sortKey="kickoff" />
+                  <SortableTh label="Competition" sortKey="competition" />
+                  <SortableTh label="Match" sortKey="match" />
+                  <SortableTh label="Score / status" sortKey="score" />
+                  <SortableTh label="Venue" sortKey="venue" />
+                </tr>
+              </thead>
+              <tbody>
+                {profile.matches
+                  .slice()
+                  .reverse()
+                  .map((match) => (
+                    <tr>
+                      <td data-sort-value={match.kickoffAt}>
+                        {formatKickoff(match.kickoffAt)}
+                      </td>
+                      <td>{match.competitionName}</td>
+                      <td
+                        data-sort-value={`${match.homeTeamName} ${match.awayTeamName}`.toLowerCase()}
+                      >
+                        <a
+                          href={`${paths.teams}/${match.homeTeamSlug}${seasonQuery}`}
+                        >
+                          {match.homeTeamName}
+                        </a>{" "}
+                        vs{" "}
+                        <a
+                          href={`${paths.teams}/${match.awayTeamSlug}${seasonQuery}`}
+                        >
+                          {match.awayTeamName}
+                        </a>
+                      </td>
+                      <td>
+                        {match.live ? (
+                          <a href={`${paths.live}/${match.id}`}>
+                            {formatMatchScore(match)}
+                          </a>
+                        ) : (
+                          formatMatchScore(match)
+                        )}
+                      </td>
+                      <td>{match.venueName ?? "—"}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
+    </section>
+  </div>
+</div>
+
+<TableSortScript />

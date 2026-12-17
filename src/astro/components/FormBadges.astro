@@ -1,0 +1,27 @@
+---
+import type { FormResult } from "../../lib/stats";
+
+interface Props {
+  form: FormResult[];
+}
+
+const { form } = Astro.props;
+const labels: Record<FormResult, string> = { W: "Win", D: "Draw", L: "Loss" };
+---
+
+<span class="form-badges">
+  {
+    form.length === 0 ? (
+      <span class="hint">—</span>
+    ) : (
+      form.map((result) => (
+        <span
+          class:list={["badge", result === "W" && "badge-accent"]}
+          title={labels[result]}
+        >
+          {result}
+        </span>
+      ))
+    )
+  }
+</span>

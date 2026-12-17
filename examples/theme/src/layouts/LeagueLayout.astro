@@ -1,0 +1,33 @@
+---
+import "emdash-plugin-lower-league-manager/styles.css";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Lower League Manager test host</title>
+    <style>
+      .test-shell {
+        width: min(100% - 2rem, 72rem);
+        margin: 0 auto;
+        padding: 2rem 0 4rem;
+        background: var(--llm-color-bg);
+        color: var(--llm-color-text);
+        font-family: var(--llm-font-sans);
+      }
+    </style>
+  </head>
+  <body style="margin: 0">
+    <main class="test-shell">
+      <slot />
+    </main>
+  </body>
+</html>
