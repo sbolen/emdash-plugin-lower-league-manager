@@ -86,6 +86,68 @@ Native plugins have full access to the host process and are not sandboxed.
 Install them only from trusted sources. Native packages cannot be published to
 the EmDash registry; distribution is npm plus the host's `astro.config.mjs`.
 
+## Updating the plugin
+
+This is a native EmDash plugin, so updates are dependency updates and deploys
+rather than a one-click admin update button. The host site owns the installed
+version.
+
+From npm (once published):
+
+```sh
+# npm
+npm install emdash-plugin-lower-league-manager@latest
+# or pin a specific release
+npm install emdash-plugin-lower-league-manager@0.2.0
+
+# pnpm
+pnpm add emdash-plugin-lower-league-manager@latest
+```
+
+Then rebuild and deploy the host site:
+
+```sh
+npm run build
+npm run deploy
+```
+
+From a release tarball:
+
+```sh
+# download the tarball from the GitHub Release, or build it from a checkout:
+# npm pack
+npm install /path/to/emdash-plugin-lower-league-manager-0.2.0.tgz
+npm run build
+npm run deploy
+```
+
+What to expect:
+
+- Existing plugin storage documents and plugin settings are preserved across
+  updates. Back up the host database before major updates as a precaution.
+- New fields should be added compatibly; review release notes/changelog for any
+  required operator action.
+- EmDash synchronizes declared storage indexes during its scheduled plugin
+  index pass; unique indexes cannot be created until existing duplicate data is
+  resolved.
+- Native plugins have no admin capability-consent prompt. Review each release
+  before updating, especially if capabilities, allowed hosts, or storage
+  declarations changed.
+- To roll back, install the previous package version or tarball and redeploy.
+- The package version, descriptor version, and `createPlugin()` version are
+  kept in sync by the plugin maintainer. The current peer targets are EmDash
+  `^1.0.1`, Astro `>=7.0.0`, and React `^18 || ^19`.
+
+Maintainer release checklist:
+
+1. Update the version in `package.json` and `PLUGIN_VERSION` in
+   `src/storage/schema.ts` (they must match).
+2. Run `npm run check` and `npm run build`.
+3. Run `npm pack` and verify the tarball contents.
+4. Commit, tag `vX.Y.Z`, and publish a GitHub Release with the tarball.
+5. Publish to npm when authenticated (`npm publish --access public` for the
+   chosen package name/scope).
+
 ## Theme integration
 
 Import the component stylesheet once in the site layout or theme stylesheet:
