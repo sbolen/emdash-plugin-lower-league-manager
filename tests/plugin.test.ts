@@ -35,7 +35,10 @@ describe("plugin definition", () => {
       "/competitions",
       "/venues",
       "/teams",
+      "/players",
+      "/rosters",
       "/fixtures",
+      "/box-scores",
     ]);
     expect(plugin.routes.standings.public).toBe(true);
     expect(plugin.routes.status.public).toBeUndefined();

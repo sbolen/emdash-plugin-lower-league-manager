@@ -11,23 +11,35 @@ import {
 } from "../storage/league-storage";
 import {
   MutationError,
+  createBoxScore,
   createCompetition,
   createMatch,
+  createPlayer,
+  createRosterEntry,
   createSeason,
   createTeam,
   createVenue,
+  deleteBoxScore,
   deleteCompetition,
   deleteMatch,
+  deletePlayer,
+  deleteRosterEntry,
   deleteSeason,
   deleteTeam,
   deleteVenue,
+  listBoxScores,
   listCompetitions,
   listMatches,
+  listPlayers,
+  listRosterEntries,
   listSeasons,
   listTeams,
   listVenues,
+  updateBoxScore,
   updateCompetition,
   updateMatch,
+  updatePlayer,
+  updateRosterEntry,
   updateSeason,
   updateTeam,
   updateVenue,
@@ -168,6 +180,45 @@ export const adminRoutes: Record<
   })),
   "admin/teams/delete": adminPostRoute(async (ctx) =>
     deleteTeam(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/players/list": adminGetRoute(async (ctx) => ({
+    players: await listPlayers(mutationContext(ctx)),
+  })),
+  "admin/players/create": adminPostRoute(async (ctx) => ({
+    player: await createPlayer(mutationContext(ctx), ctx.input),
+  })),
+  "admin/players/update": adminPostRoute(async (ctx) => ({
+    player: await updatePlayer(mutationContext(ctx), ctx.input),
+  })),
+  "admin/players/delete": adminPostRoute(async (ctx) =>
+    deletePlayer(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/rosters/list": adminGetRoute(async (ctx) => ({
+    entries: await listRosterEntries(mutationContext(ctx)),
+  })),
+  "admin/rosters/create": adminPostRoute(async (ctx) => ({
+    entry: await createRosterEntry(mutationContext(ctx), ctx.input),
+  })),
+  "admin/rosters/update": adminPostRoute(async (ctx) => ({
+    entry: await updateRosterEntry(mutationContext(ctx), ctx.input),
+  })),
+  "admin/rosters/delete": adminPostRoute(async (ctx) =>
+    deleteRosterEntry(mutationContext(ctx), ctx.input),
+  ),
+
+  "admin/box-scores/list": adminGetRoute(async (ctx) => ({
+    scores: await listBoxScores(mutationContext(ctx)),
+  })),
+  "admin/box-scores/create": adminPostRoute(async (ctx) => ({
+    score: await createBoxScore(mutationContext(ctx), ctx.input),
+  })),
+  "admin/box-scores/update": adminPostRoute(async (ctx) => ({
+    score: await updateBoxScore(mutationContext(ctx), ctx.input),
+  })),
+  "admin/box-scores/delete": adminPostRoute(async (ctx) =>
+    deleteBoxScore(mutationContext(ctx), ctx.input),
   ),
 
   "admin/matches/list": adminGetRoute(async (ctx) => {

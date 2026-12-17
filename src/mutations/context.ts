@@ -39,6 +39,7 @@ export async function allocateId(
     | "competitions"
     | "venues"
     | "teams"
+    | "players"
     | "matches"
     | "match_events",
   existing: Array<{ id: number }>,

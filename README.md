@@ -8,10 +8,10 @@ The plugin is club-agnostic and self-hostable. It is focused on manual data
 entry, uses Lower League Manager's pure stats engine and design system, and
 keeps the public display layer accessible and mobile-friendly.
 
-**Status:** Phase 1 foundation and read-only display are implemented, plus the
-first Phase 2 admin slice: seasons, competitions, venues, teams, and fixtures.
-Player management, rosters, box scores, live matchday controls, and MCP tools
-are planned for later phases (see [Roadmap](#roadmap)).
+**Status:** Phase 1 foundation and read-only display are implemented, along with
+the Phase 2 admin models: seasons, competitions, venues, teams, players,
+rosters, fixtures, and box scores. Live matchday controls and MCP tools remain
+planned for later phases (see [Roadmap](#roadmap)).
 
 ## What is included
 
@@ -181,6 +181,9 @@ plugin appears in the admin sidebar with these pages:
 | Venues       | `/_emdash/admin/plugins/lower-league-manager/venues`       | Grounds and addresses                                           |
 | Teams        | `/_emdash/admin/plugins/lower-league-manager/teams`        | Team names, short names, home venues, crest URL/media reference |
 | Fixtures     | `/_emdash/admin/plugins/lower-league-manager/fixtures`     | Fixtures, states, and final scores                              |
+| Players      | `/_emdash/admin/plugins/lower-league-manager/players`      | Profiles, positions, photo consent, active status               |
+| Rosters      | `/_emdash/admin/plugins/lower-league-manager/rosters`      | Season squads and shirt numbers                                 |
+| Box Scores   | `/_emdash/admin/plugins/lower-league-manager/box-scores`   | Per-match player statistics for completed fixtures              |
 
 Creating or editing a completed result immediately updates the plugin's public
 standings, stats, CSV exports, and calendar feed because all aggregates remain
@@ -293,9 +296,9 @@ Seed the sample fictional league into a local EmDash host by calling
 
 ## Roadmap
 
-1. **Phase 2 — Admin management (in progress):** remaining React admin pages
-   for players and photo consent, season rosters, and player box scores; EmDash
-   media picker for crests; admin CSV exports; optional MCP tools.
+1. **Phase 2 — Admin management:** complete for core models; future polish
+   includes an EmDash media picker for crests, admin CSV exports, and optional
+   MCP tools.
 2. **Phase 3 — Live matchday:** admin live console (start, event, undo,
    finish/cancel), completed-match polling behavior, packaging docs, and final
    accessibility/responsive verification.

@@ -5,3 +5,6 @@ export * from "./competitions";
 export * from "./venues";
 export * from "./teams";
 export * from "./matches";
+export * from "./players";
+export * from "./rosters";
+export * from "./box-scores";

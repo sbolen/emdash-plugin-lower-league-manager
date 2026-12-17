@@ -37,7 +37,8 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run format:check && npm test"
+    "check": "npm run typecheck && npm run format:check && npm test",
+    "prepublishOnly": "npm run check && npm run build"
   },
   "peerDependencies": {
     "astro": ">=7.0.0",

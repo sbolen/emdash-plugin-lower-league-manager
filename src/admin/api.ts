@@ -2,7 +2,10 @@ import { apiFetch, parseApiResponse } from "emdash/plugin-utils";
 import type {
   CompetitionDocument,
   MatchDocument,
+  PlayerDocument,
+  PlayerMatchStatDocument,
   SeasonDocument,
+  SquadMemberDocument,
   TeamDocument,
   VenueDocument,
 } from "../storage/schema";
@@ -95,6 +98,32 @@ export const adminApi = {
     update: (input: unknown) =>
       post<{ match: MatchDocument }>("matches/update", input),
     delete: (id: number) => post<{ id: number }>("matches/delete", { id }),
+  },
+  players: {
+    list: () => request<{ players: PlayerDocument[] }>("players/list"),
+    create: (input: unknown) =>
+      post<{ player: PlayerDocument }>("players/create", input),
+    update: (input: unknown) =>
+      post<{ player: PlayerDocument }>("players/update", input),
+    delete: (id: number) => post<{ id: number }>("players/delete", { id }),
+  },
+  rosters: {
+    list: () => request<{ entries: SquadMemberDocument[] }>("rosters/list"),
+    create: (input: unknown) =>
+      post<{ entry: SquadMemberDocument }>("rosters/create", input),
+    update: (input: unknown) =>
+      post<{ entry: SquadMemberDocument }>("rosters/update", input),
+    delete: (input: unknown) => post<{ id: string }>("rosters/delete", input),
+  },
+  boxScores: {
+    list: () =>
+      request<{ scores: PlayerMatchStatDocument[] }>("box-scores/list"),
+    create: (input: unknown) =>
+      post<{ score: PlayerMatchStatDocument }>("box-scores/create", input),
+    update: (input: unknown) =>
+      post<{ score: PlayerMatchStatDocument }>("box-scores/update", input),
+    delete: (input: unknown) =>
+      post<{ id: string }>("box-scores/delete", input),
   },
 };
 
