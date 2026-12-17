@@ -56,7 +56,7 @@ its descriptor in `astro.config.mjs`.
 ```sh
 npm pack
 # in the EmDash site:
-npm install /path/to/emdash-plugin-lower-league-manager-0.1.0.tgz
+npm install /path/to/emdash-plugin-lower-league-manager-0.2.0.tgz
 ```
 
 ```ts
