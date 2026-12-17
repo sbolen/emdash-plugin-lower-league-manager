@@ -30,18 +30,8 @@ describe("plugin definition", () => {
       type: "string",
     });
     expect(plugin.admin.entry).toBe("emdash-plugin-lower-league-manager/admin");
-    expect(plugin.admin.pages?.map((page) => page.path)).toEqual([
-      "/seasons",
-      "/competitions",
-      "/venues",
-      "/teams",
-      "/players",
-      "/rosters",
-      "/fixtures",
-      "/box-scores",
-      "/live",
-      "/export",
-    ]);
+    expect(plugin.admin.pages?.map((page) => page.path)).toEqual(["/"]);
+    expect(plugin.admin.pages?.[0]?.label).toBe("Lower League Manager");
     expect(plugin.routes.standings.public).toBe(true);
     expect(plugin.routes.status.public).toBeUndefined();
     expect(plugin.routes["admin/seasons/create"].public).toBeUndefined();

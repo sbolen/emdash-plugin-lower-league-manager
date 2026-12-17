@@ -310,3 +310,42 @@
 .llm-admin-muted {
   color: var(--llm-admin-muted);
 }
+
+.llm-admin-shell {
+  display: grid;
+  gap: 1rem;
+}
+
+.llm-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--llm-admin-border, #d8dee6);
+}
+
+.llm-admin-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--llm-admin-muted, #56645c);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.llm-admin-tab:hover {
+  background: var(--llm-admin-surface, #f8fafc);
+  color: var(--llm-admin-text, #17231d);
+}
+
+.llm-admin-tab-active {
+  border-color: var(--llm-admin-border, #d8dee6);
+  background: var(--llm-admin-surface, #f8fafc);
+  color: var(--llm-admin-text, #17231d);
+}

@@ -56,16 +56,7 @@ export function createPlugin(
     admin: {
       entry: "emdash-plugin-lower-league-manager/admin",
       pages: [
-        { path: "/seasons", label: "Seasons", icon: "calendar" },
-        { path: "/competitions", label: "Competitions", icon: "trophy" },
-        { path: "/venues", label: "Venues", icon: "map-pin" },
-        { path: "/teams", label: "Teams", icon: "shield" },
-        { path: "/players", label: "Players", icon: "users" },
-        { path: "/rosters", label: "Rosters", icon: "list-checks" },
-        { path: "/fixtures", label: "Fixtures", icon: "soccer-ball" },
-        { path: "/box-scores", label: "Box Scores", icon: "clipboard-text" },
-        { path: "/live", label: "Live Console", icon: "broadcast" },
-        { path: "/export", label: "Export", icon: "download-simple" },
+        { path: "/", label: "Lower League Manager", icon: "soccer-ball" },
       ],
       settingsSchema: SETTINGS_SCHEMA,
     },

@@ -246,7 +246,7 @@ export function FixturesPage() {
         {form.id !== null && liveMatchIds.includes(form.id) ? (
           <div className="llm-admin-banner">
             This match is live. Use the{" "}
-            <a href="/_emdash/admin/plugins/lower-league-manager/live">
+            <a href="/_emdash/admin/plugins/lower-league-manager#live">
               Live Console
             </a>{" "}
             to record events, finish, or cancel it. Saving a non-scheduled
@@ -508,7 +508,7 @@ export function FixturesPage() {
                           {isLive ? (
                             <a
                               className="llm-admin-button llm-admin-button-small"
-                              href="/_emdash/admin/plugins/lower-league-manager/live"
+                              href="/_emdash/admin/plugins/lower-league-manager#live"
                             >
                               Live Console
                             </a>
