@@ -115,6 +115,27 @@ export const adminApi = {
       post<{ entry: SquadMemberDocument }>("rosters/update", input),
     delete: (input: unknown) => post<{ id: string }>("rosters/delete", input),
   },
+  live: {
+    state: (matchId: number) =>
+      post<{ snapshot: import("../lib/public-data").LiveMatchSnapshot }>(
+        "live/state",
+        {
+          match_id: matchId,
+        },
+      ),
+    start: (matchId: number) =>
+      post<{ live: unknown }>("live/start", { match_id: matchId }),
+    event: (input: unknown) => post<{ event: unknown }>("live/event", input),
+    undo: (matchId: number, eventId: number) =>
+      post<{ id: number }>("live/undo", {
+        match_id: matchId,
+        event_id: eventId,
+      }),
+    finish: (matchId: number) =>
+      post<{ match: unknown }>("live/finish", { match_id: matchId }),
+    cancel: (matchId: number) =>
+      post<{ id: number }>("live/cancel", { match_id: matchId }),
+  },
   boxScores: {
     list: () =>
       request<{ scores: PlayerMatchStatDocument[] }>("box-scores/list"),
