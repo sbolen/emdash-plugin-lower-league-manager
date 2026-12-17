@@ -43,7 +43,7 @@ planned for later phases (see [Roadmap](#roadmap)).
 
 ## Requirements
 
-- Node.js `^22.23.4 || ^24.22.0 || >=26.12.0`
+- Node.js `>=26.12.0`
 - An EmDash `1.0.x` site using Astro `>=7.0.0`
 - npm for this package (the host EmDash site may use pnpm or npm)
 
