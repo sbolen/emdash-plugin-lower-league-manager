@@ -51,11 +51,12 @@ function formFromTeam(team: TeamDocument): TeamFormState {
 
 export function TeamsPage() {
   const load = React.useCallback(async () => {
-    const [teams, venues] = await Promise.all([
+    const [teams, venues, media] = await Promise.all([
       adminApi.teams.list(),
       adminApi.venues.list(),
+      adminApi.media.list(),
     ]);
-    return { teams: teams.teams, venues: venues.venues };
+    return { teams: teams.teams, venues: venues.venues, media: media.media };
   }, []);
   const { data, loading, error, reload, setError } = useAdminResource(load);
   const [form, setForm] = React.useState<TeamFormState>(emptyForm);
@@ -63,6 +64,9 @@ export function TeamsPage() {
   const [notice, setNotice] = React.useState<string | null>(null);
   const teams = data?.teams ?? [];
   const venues = data?.venues ?? [];
+  const media = (data?.media ?? []).filter((item) =>
+    item.mimeType.startsWith("image/"),
+  );
 
   const update = <K extends keyof TeamFormState>(
     key: K,
@@ -186,6 +190,33 @@ export function TeamsPage() {
               {venues.map((venue) => (
                 <option key={venue.id} value={venue.id}>
                   {venue.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
+            label="Choose crest from media library"
+            htmlFor="team-crest-picker"
+            hint="Selecting an image fills the crest URL and media ID below."
+          >
+            <select
+              id="team-crest-picker"
+              value={form.crest_media_id}
+              onChange={(event) => {
+                const item = media.find(
+                  (entry) => entry.id === event.target.value,
+                );
+                setForm((current) => ({
+                  ...current,
+                  crest_media_id: item?.id ?? "",
+                  crest_url: item?.url ?? "",
+                }));
+              }}
+            >
+              <option value="">Custom URL / no media item</option>
+              {media.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.filename}
                 </option>
               ))}
             </select>

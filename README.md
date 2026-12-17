@@ -209,6 +209,14 @@ library picker can be layered onto the team form later.
 Admin pages currently use plain React controls with plugin-scoped styles, so
 they do not require a specific Kumo version in the host site.
 
+## Admin polish and readiness
+
+- The Teams page includes an EmDash media-library picker for image assets, with URL/media-ID fields still available for custom values.
+- The Export page downloads CSV datasets (standings, fixtures, player stats, team stats, rosters, players, teams, venues) through CSRF-protected private routes.
+- Box-score entry filters player choices by the selected team's roster when rosters exist.
+- Fixtures show live-state warnings and link directly to the Live Console.
+- See [`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md) for the host-site checklist and URL-parity guidance, and [`docs/MIGRATION.md`](./docs/MIGRATION.md) for migrating existing Lower League Manager data.
+
 ## Settings
 
 The plugin uses EmDash's generated settings form (`admin.settingsSchema`) and

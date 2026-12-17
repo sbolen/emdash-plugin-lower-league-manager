@@ -27,17 +27,19 @@ const emptyForm = () => ({
 
 export function BoxScoresPage() {
   const load = React.useCallback(async () => {
-    const [scores, matches, teams, players] = await Promise.all([
+    const [scores, matches, teams, players, rosters] = await Promise.all([
       adminApi.boxScores.list(),
       adminApi.matches.list(),
       adminApi.teams.list(),
       adminApi.players.list(),
+      adminApi.rosters.list(),
     ]);
     return {
       scores: scores.scores,
       matches: matches.matches,
       teams: teams.teams,
       players: players.players,
+      rosters: rosters.entries,
     };
   }, []);
   const { data, loading, error, reload, setError } = useAdminResource(load);
@@ -54,6 +56,15 @@ export function BoxScoresPage() {
     .reverse();
   const teams = data?.teams ?? [];
   const players = data?.players ?? [];
+  const rosters = data?.rosters ?? [];
+  const playerOptions = players.filter(
+    (p) =>
+      !form.team_id ||
+      String(p.id) === form.player_id ||
+      rosters.some(
+        (r) => r.team_id === Number(form.team_id) && r.player_id === p.id,
+      ),
+  );
   const update = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
     setForm((c) => ({ ...c, [k]: v }));
   const reset = () => {
@@ -184,7 +195,7 @@ export function BoxScoresPage() {
                 onChange={(e) => update("player_id", e.target.value)}
               >
                 <option value="">Choose a player</option>
-                {players.map((p) => (
+                {playerOptions.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.first_name} {p.last_name}
                   </option>

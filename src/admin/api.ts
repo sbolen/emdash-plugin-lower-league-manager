@@ -115,6 +115,17 @@ export const adminApi = {
       post<{ entry: SquadMemberDocument }>("rosters/update", input),
     delete: (input: unknown) => post<{ id: string }>("rosters/delete", input),
   },
+  media: {
+    list: () =>
+      request<{
+        media: Array<{
+          id: string;
+          filename: string;
+          url: string;
+          mimeType: string;
+        }>;
+      }>("media/list"),
+  },
   live: {
     state: (matchId: number) =>
       post<{ snapshot: import("../lib/public-data").LiveMatchSnapshot }>(
@@ -147,6 +158,14 @@ export const adminApi = {
       post<{ id: string }>("box-scores/delete", input),
   },
 };
+
+export async function downloadAdminCsv(dataset: string): Promise<Blob> {
+  const response = await apiFetch(`${BASE}/export/${dataset}`);
+  if (!response.ok) {
+    throw new Error("Export failed.");
+  }
+  return response.blob();
+}
 
 export type { CompetitionWithTeams };
 export type AdminCompetition = CompetitionWithTeams &

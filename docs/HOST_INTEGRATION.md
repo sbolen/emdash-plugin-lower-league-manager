@@ -1,0 +1,35 @@
+# Host integration checklist
+
+Use this checklist when adding the plugin to an EmDash Astro site.
+
+1. Install the package tarball or release from the plugin repository.
+2. Register `lowerLeagueManagerPlugin()` in `emdash({ plugins: [...] })` in `astro.config.mjs`.
+3. Import `emdash-plugin-lower-league-manager/styles.css` in the site layout or theme stylesheet.
+4. Add route wrappers using the page loaders and components listed in `examples/theme`, or copy the example routes.
+5. Import `emdash-plugin-lower-league-manager/styles.css` and verify public pages render with seeded data.
+6. Create real EmDash accounts and invite at least one Editor (role level 40) or Admin (level 50) who will manage league data.
+7. Register the plugin settings (default season/competition slugs, live refresh interval) in EmDash plugin settings.
+8. Verify:
+   - `/table` defaults to current season and first league competition
+   - entering a completed result updates standings and stats immediately
+   - player photos require confirmed consent and inactive players are hidden
+   - public JSON, CSV, ICS, and live routes respond with expected cache headers
+   - the admin Live Console can start, record/undo events, finish, and cancel a match
+   - a completed match stops public live polling and shows final copy
+
+## URL parity
+
+Plugin data routes live under `/_emdash/api/plugins/lower-league-manager/`.
+If an existing Lower League Manager site links to legacy paths such as:
+
+- `/api/public/standings`
+- `/api/public/fixtures.csv`
+- `/api/public/matches/<id>/live`
+- `/fixtures.ics`
+- `/crests/<id>`
+
+add thin Astro redirect/wrapper routes in the host theme. The plugin's raw routes intentionally return plain JSON/CSV/ICS rather than EmDash's `{ success, data }` envelope, so existing consumers can be adapted with minimal changes. `/crests/[id]` should point to the EmDash media library URL selected for each team.
+
+## Theme ownership
+
+EmDash plugins cannot serve arbitrary public HTML routes. The host theme owns `/table`, `/fixtures`, `/teams`, `/teams/[slug]`, `/players`, `/players/[slug]`, `/player-stats`, `/team-stats`, `/live`, and `/live/[id]`; the plugin supplies the loaders and components to keep those wrappers thin.

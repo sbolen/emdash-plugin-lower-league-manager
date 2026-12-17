@@ -227,6 +227,19 @@ export const adminRoutes: Record<
     deleteBoxScore(mutationContext(ctx), ctx.input),
   ),
 
+  "admin/media/list": adminGetRoute(async (ctx) => {
+    if (!ctx.media) return { media: [] };
+    const result = await ctx.media.list({ limit: 100 });
+    return {
+      media: result.items.map((item) => ({
+        id: item.id,
+        filename: item.filename,
+        url: item.url,
+        mimeType: item.mimeType,
+      })),
+    };
+  }),
+
   "admin/live/state": adminPostRoute(async (ctx) => ({
     snapshot: await getLiveConsoleState(mutationContext(ctx), ctx.input),
   })),

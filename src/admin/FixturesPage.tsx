@@ -243,6 +243,16 @@ export function FixturesPage() {
         <h2 id="fixture-form-heading">
           {form.id === null ? "Add fixture" : "Edit fixture"}
         </h2>
+        {form.id !== null && liveMatchIds.includes(form.id) ? (
+          <div className="llm-admin-banner">
+            This match is live. Use the{" "}
+            <a href="/_emdash/admin/plugins/lower-league-manager/live">
+              Live Console
+            </a>{" "}
+            to record events, finish, or cancel it. Saving a non-scheduled
+            status here will end the live state.
+          </div>
+        ) : null}
         {competitions.length === 0 || teams.length < 2 ? (
           <p className="llm-admin-muted">
             Create a competition and at least two teams before adding fixtures.
@@ -495,6 +505,14 @@ export function FixturesPage() {
                       <td>{venueName(match.venue_id)}</td>
                       <td>
                         <div className="llm-admin-cell-actions">
+                          {isLive ? (
+                            <a
+                              className="llm-admin-button llm-admin-button-small"
+                              href="/_emdash/admin/plugins/lower-league-manager/live"
+                            >
+                              Live Console
+                            </a>
+                          ) : null}
                           <button
                             className="llm-admin-button llm-admin-button-small"
                             type="button"
