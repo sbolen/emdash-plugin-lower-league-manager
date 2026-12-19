@@ -43,9 +43,44 @@ export function AdminShell() {
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
 
-  const selectTab = (key: TabKey) => {
+  const selectTab = (key: TabKey, focusTab = false) => {
     setActive(key);
     window.history.replaceState(null, "", `#${key}`);
+    if (focusTab) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(`llm-tab-${key}`)?.focus();
+      });
+    }
+  };
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        nextIndex = (index + 1) % TABS.length;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        nextIndex = (index - 1 + TABS.length) % TABS.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = TABS.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const nextTab = TABS[nextIndex];
+    if (nextTab) {
+      selectTab(nextTab.key, true);
+    }
   };
 
   const activeTab = TABS.find((tab) => tab.key === active) ?? TABS[0];
@@ -55,9 +90,11 @@ export function AdminShell() {
     <div className="llm-admin-shell">
       <nav
         className="llm-admin-tabs"
+        role="tablist"
         aria-label="Lower League Manager sections"
+        aria-orientation="horizontal"
       >
-        {TABS.map((tab) => (
+        {TABS.map((tab, index) => (
           <button
             key={tab.key}
             type="button"
@@ -65,12 +102,14 @@ export function AdminShell() {
             id={`llm-tab-${tab.key}`}
             aria-selected={active === tab.key}
             aria-controls="llm-admin-tab-panel"
+            tabIndex={active === tab.key ? 0 : -1}
             className={
               active === tab.key
                 ? "llm-admin-tab llm-admin-tab-active"
                 : "llm-admin-tab"
             }
             onClick={() => selectTab(tab.key)}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
           >
             {tab.label}
           </button>

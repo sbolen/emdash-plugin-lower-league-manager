@@ -433,8 +433,9 @@ Seed the sample fictional league into a local EmDash host by calling
    includes an EmDash media picker for crests, admin CSV exports, and optional
    MCP tools.
 2. **Phase 3 — Live matchday:** admin live console is implemented (start, add
-   event, undo, finish/cancel). Remaining polish: browser/mobile accessibility
-   verification and public polling integration testing in a host.
+   event, undo, finish/cancel). Browser/mobile accessibility verification and
+   live polling completion checks pass on desktop, 390 px, and 320 px viewports
+   in a fresh host.
 3. **Follow-ups:** automated importer execution from the admin UI or a host
    CLI, cached aggregate read models if league sizes require them, and theme
    widgets/embedded display blocks if desired.

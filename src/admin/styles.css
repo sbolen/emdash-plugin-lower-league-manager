@@ -108,8 +108,20 @@
 
 .llm-admin-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
   min-width: 0;
+}
+
+.llm-admin-field > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.llm-admin-field input[type="file"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .llm-admin-field-wide {
@@ -164,6 +176,13 @@
   font-size: 0.92rem;
 }
 
+.llm-admin-check input[type="checkbox"],
+.llm-admin-check input[type="radio"] {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--llm-admin-accent);
+}
+
 .llm-admin-check-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
@@ -211,6 +230,16 @@
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.llm-admin-button:focus-visible {
+  outline: 2px solid var(--llm-admin-accent, #12613a);
+  outline-offset: 2px;
+}
+
+.llm-admin-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .llm-admin-button:hover:not(:disabled) {
@@ -297,6 +326,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .llm-admin-badge {
@@ -349,7 +379,8 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--llm-admin-border, #d8dee6);
+  border-bottom: 1px solid
+    var(--color-kumo-line, var(--llm-admin-border, #d8dee6));
 }
 
 .llm-admin-tab {
@@ -360,7 +391,7 @@
   border: 1px solid transparent;
   border-radius: 0.5rem;
   background: transparent;
-  color: var(--llm-admin-muted, #56645c);
+  color: var(--text-color-kumo-subtle, var(--llm-admin-muted, #56645c));
   font: inherit;
   font-size: 0.88rem;
   font-weight: 650;
@@ -368,12 +399,33 @@
 }
 
 .llm-admin-tab:hover {
-  background: var(--llm-admin-surface, #f8fafc);
-  color: var(--llm-admin-text, #17231d);
+  background: var(--color-kumo-elevated, var(--llm-admin-surface, #f8fafc));
+  color: var(--text-color-kumo-default, var(--llm-admin-text, #17231d));
 }
 
 .llm-admin-tab-active {
-  border-color: var(--llm-admin-border, #d8dee6);
-  background: var(--llm-admin-surface, #f8fafc);
-  color: var(--llm-admin-text, #17231d);
+  border-color: var(--color-kumo-line, var(--llm-admin-border, #d8dee6));
+  background: var(--color-kumo-elevated, var(--llm-admin-surface, #f8fafc));
+  color: var(--text-color-kumo-default, var(--llm-admin-text, #17231d));
+}
+
+@media (max-width: 48rem), (pointer: coarse) {
+  .llm-admin-tab,
+  .llm-admin-button,
+  .llm-admin-button-small,
+  .llm-admin-check,
+  .llm-admin-field input[type="text"],
+  .llm-admin-field input[type="number"],
+  .llm-admin-field input[type="date"],
+  .llm-admin-field input[type="datetime-local"],
+  .llm-admin-field input[type="url"],
+  .llm-admin-field input[type="file"],
+  .llm-admin-field select,
+  .llm-admin-field textarea {
+    min-height: 2.75rem;
+  }
+
+  .llm-admin-button-small {
+    padding: 0.35rem 0.65rem;
+  }
 }

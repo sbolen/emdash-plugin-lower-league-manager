@@ -307,6 +307,7 @@ if (root) {
             ? "–"
             : `${snapshot.homeScore}–${snapshot.awayScore}`;
       }
+      root.dataset.liveStatus = snapshot.status;
       if (statusElement) {
         statusElement.textContent =
           statusLabels[snapshot.status] ?? snapshot.status;
