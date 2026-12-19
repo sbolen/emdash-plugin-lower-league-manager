@@ -121,6 +121,15 @@ const navItems = [
         text-decoration: underline;
       }
 
+      @media (max-width: 48rem), (pointer: coarse) {
+        .llm-starter-brand,
+        .llm-starter-nav a {
+          display: inline-flex;
+          align-items: center;
+          min-height: 2.75rem;
+        }
+      }
+
       .llm-starter-main {
         width: min(100% - 2rem, 76rem);
         margin: 0 auto;

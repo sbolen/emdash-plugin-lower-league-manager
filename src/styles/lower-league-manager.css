@@ -211,6 +211,18 @@ details.panel[open] summary {
   border-color: var(--llm-color-accent);
 }
 
+.llm-page a:focus-visible,
+.llm-page button:focus-visible,
+.llm-page summary:focus-visible,
+.llm-page input:focus-visible,
+.llm-page select:focus-visible,
+.llm-page textarea:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible {
+  outline: 3px solid var(--llm-color-focus);
+  outline-offset: 2px;
+}
+
 textarea.form-control {
   min-height: 6rem;
   resize: vertical;
