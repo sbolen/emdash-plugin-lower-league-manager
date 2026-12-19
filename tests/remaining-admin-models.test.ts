@@ -265,7 +265,7 @@ describe("remaining admin models", () => {
       settings,
       request: new Request("https://example.test/admin", { method: "GET" }),
       input: {},
-      plugin: { id: "lower-league-manager", version: "0.2.0" },
+      plugin: { id: "lower-league-manager", version: "0.3.0" },
     } as unknown as RouteContext<unknown>;
     const handler = adminRoutes["admin/players/list"].handler as unknown as (
       c: RouteContext<unknown>,
