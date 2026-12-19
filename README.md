@@ -44,7 +44,8 @@ planned for later phases (see [Roadmap](#roadmap)).
 ## Requirements
 
 - Node.js `^22.23.4 || ^24.22.0 || >=26.12.0`
-- An EmDash `1.0.x` site using Astro `>=7.0.0`
+- An EmDash `1.x` site using Astro `>=7.0.0` (tested against EmDash `1.0.1`
+  and `1.8.0`)
 - npm for this package (the host EmDash site may use pnpm or npm)
 
 ## Install
@@ -136,7 +137,11 @@ What to expect:
 - To roll back, install the previous package version or tarball and redeploy.
 - The package version, descriptor version, and `createPlugin()` version are
   kept in sync by the plugin maintainer. The current peer targets are EmDash
-  `^1.0.1`, Astro `>=7.0.0`, and React `^18 || ^19`.
+  `^1.0.1`, Astro `>=7.0.0`, and React `^18 || ^19`; CI checks the plugin
+  against EmDash `1.0.1` and `1.8.0`.
+- In local development, restart the Astro dev server or clear
+  `node_modules/.vite` after installing a new plugin tarball so Vite rebuilds
+  the plugin admin entrypoint.
 
 Maintainer release checklist:
 
