@@ -2,7 +2,7 @@
 
 Use this checklist when adding the plugin to an EmDash Astro site.
 
-1. Install the package tarball or release from the plugin repository.
+1. Install the package tarball or release from the plugin repository. After updating the plugin package while the dev server is running, restart it so Vite rebuilds the plugin admin entrypoint (see [Local dev cache](#local-dev-cache)).
 2. Register `lowerLeagueManagerPlugin()` in `emdash({ plugins: [...] })` in `astro.config.mjs`.
 3. Import `emdash-plugin-lower-league-manager/styles.css` in the site layout or theme stylesheet.
 4. Add route wrappers using the page loaders and components listed in `examples/theme`, or copy the example routes.
@@ -44,3 +44,12 @@ The plugin stylesheet supports the standard EmDash/host theme conventions:
 - Sets an appropriate `color-scheme` so native controls, scrollbars, and form inputs match.
 
 The host theme is responsible for persisting the user's System/Light/Dark preference and setting `data-mode` on the document root before paint. The standalone Lower League Manager app uses `localStorage` key `llm-theme` with a `system | light | dark` preference and a `data-theme-toggle` button as the reference implementation.
+
+## Local dev cache
+
+The plugin's admin entrypoint is shipped as TSX source and compiled by the host's Vite dev server. If the plugin admin page reports a JSX runtime error such as `_jsxDEV is not a function` after installing or updating the plugin package, Vite is serving a stale optimized dependency. Clear the cache and restart Astro:
+
+```sh
+rm -rf node_modules/.vite
+npm run dev
+```
