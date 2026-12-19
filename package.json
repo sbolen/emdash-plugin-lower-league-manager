@@ -22,6 +22,10 @@
       "types": "./dist/migration-node.d.mts",
       "import": "./dist/migration-node.mjs"
     },
+    "./theme": {
+      "types": "./dist/theme.d.mts",
+      "import": "./dist/theme.mjs"
+    },
     "./astro": "./src/astro/index.ts",
     "./admin": "./src/admin/index.tsx",
     "./styles.css": "./src/styles/lower-league-manager.css"
@@ -34,12 +38,13 @@
     "src/storage",
     "src/styles",
     "src/settings.ts",
+    "theme",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts src/server.ts src/migration.ts src/migration-node.ts --format esm --dts --clean",
-    "dev": "tsdown src/index.ts src/server.ts src/migration.ts src/migration-node.ts --format esm --dts --watch",
+    "build": "tsdown src/index.ts src/server.ts src/migration.ts src/migration-node.ts src/theme.ts --format esm --dts --clean",
+    "dev": "tsdown src/index.ts src/server.ts src/migration.ts src/migration-node.ts src/theme.ts --format esm --dts --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

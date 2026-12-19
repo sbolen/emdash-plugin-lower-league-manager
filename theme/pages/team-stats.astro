@@ -1,0 +1,19 @@
+---
+import StarterLayout from "../StarterLayout.astro";
+import themeConfig from "virtual:lower-league-manager-theme/config";
+import { TeamStatsTables } from "emdash-plugin-lower-league-manager/astro";
+import { loadTeamStatsPage } from "emdash-plugin-lower-league-manager/server";
+
+const { context, standings, completedMatches } = await loadTeamStatsPage(
+  Astro.url,
+);
+---
+
+<StarterLayout title="Team stats">
+  <TeamStatsTables
+    context={context}
+    standings={standings}
+    completedMatches={completedMatches}
+    paths={themeConfig.paths}
+  />
+</StarterLayout>

@@ -4,35 +4,92 @@ Use this checklist when adding the plugin to an EmDash Astro site.
 
 1. Install the package tarball or release from the plugin repository. After updating the plugin package while the dev server is running, restart it so Vite rebuilds the plugin admin entrypoint (see [Local dev cache](#local-dev-cache)).
 2. Register `lowerLeagueManagerPlugin()` in `emdash({ plugins: [...] })` in `astro.config.mjs`.
-3. Import `emdash-plugin-lower-league-manager/styles.css` in the site layout or theme stylesheet.
-4. Add route wrappers using the page loaders and components listed in `examples/theme`, or copy the example routes.
-5. Import `emdash-plugin-lower-league-manager/styles.css` and verify public pages render with seeded data.
+3. Import `emdash-plugin-lower-league-manager/styles.css` in the site layout or theme stylesheet, or use the packaged starter theme layout which imports it for you.
+4. Add public pages using either the packaged `lowerLeagueManagerTheme()` integration (recommended) or custom wrappers copied from `examples/theme`.
+5. Verify public pages render with seeded or migrated data.
 6. Create real EmDash accounts and invite at least one Editor (role level 40) or Admin (level 50) who will manage league data.
 7. Register the plugin settings (default season/competition slugs, live refresh interval) in EmDash plugin settings.
-8. Verify:
-   - `/table` defaults to current season and first league competition
-   - entering a completed result updates standings and stats immediately
-   - player photos require confirmed consent and inactive players are hidden
-   - public JSON, CSV, ICS, and live routes respond with expected cache headers
-   - the admin Live Console can start, record/undo events, finish, and cancel a match
-   - a completed match stops public live polling and shows final copy
+8. Run the [fresh-host verification](#fresh-host-verification) checklist before cutover.
 
-## URL parity
+## Packaged starter theme and URL parity
 
-Plugin data routes live under `/_emdash/api/plugins/lower-league-manager/`.
-If an existing Lower League Manager site links to legacy paths such as:
+Add the theme integration alongside `emdash()` in `astro.config.mjs`:
 
-- `/api/public/standings`
-- `/api/public/fixtures.csv`
-- `/api/public/matches/<id>/live`
-- `/fixtures.ics`
-- `/crests/<id>`
+```ts
+import cloudflare from "@astrojs/cloudflare";
+import react from "@astrojs/react";
+import { d1, r2 } from "@emdash-cms/cloudflare";
+import { defineConfig } from "astro/config";
+import emdash from "emdash/astro";
+import { lowerLeagueManagerPlugin } from "emdash-plugin-lower-league-manager";
+import { lowerLeagueManagerTheme } from "emdash-plugin-lower-league-manager/theme";
 
-add thin Astro redirect/wrapper routes in the host theme. The plugin's raw routes intentionally return plain JSON/CSV/ICS rather than EmDash's `{ success, data }` envelope, so existing consumers can be adapted with minimal changes. `/crests/[id]` should point to the EmDash media library URL selected for each team.
+export default defineConfig({
+  output: "server",
+  adapter: cloudflare(),
+  integrations: [
+    react(),
+    lowerLeagueManagerTheme({ title: "My League" }),
+    emdash({
+      database: d1({ binding: "DB", session: "auto" }),
+      storage: r2({ binding: "MEDIA" }),
+      plugins: [lowerLeagueManagerPlugin()],
+    }),
+  ],
+});
+```
+
+The integration injects the packaged starter pages through Astro's route injection API, so no files need to be copied into the host repository. The starter layout imports the plugin stylesheet, renders league navigation, and includes a System/Light/Dark theme toggle using the `llm-theme` storage key and `data-mode` root attribute.
+
+| Option               | Default                                       | Purpose                                                                                                           |
+| -------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `base`               | `""`                                          | Mount starter pages under a prefix, for example `"/league"` gives `/league/table`, `/league/fixtures`, and so on. |
+| `title`              | `"League"`                                    | Header title shown in the starter layout.                                                                         |
+| `starterTheme`       | `true`                                        | Set `false` to inject only the legacy URL parity endpoints.                                                       |
+| `legacyRoutes`       | `true`                                        | Set `false` to omit the legacy URL wrappers.                                                                      |
+| `legacy.apiBase`     | `"/api/public"`                               | Override the legacy API wrapper base path.                                                                        |
+| `legacy.fixturesIcs` | `"/fixtures.ics"`                             | Override the legacy calendar path.                                                                                |
+| `legacy.crestBase`   | `"/crests"`                                   | Override the legacy crest redirect base path.                                                                     |
+| `pluginApiBase`      | `"/_emdash/api/plugins/lower-league-manager"` | Override the plugin public API base used as the redirect target.                                                  |
+
+Starter pages are mounted at these paths (with `base` prepended when configured):
+
+- `/table`
+- `/fixtures`
+- `/teams`
+- `/teams/[slug]`
+- `/players`
+- `/players/[slug]`
+- `/player-stats`
+- `/team-stats`
+- `/live`
+- `/live/[id]`
+
+Use `starterTheme: false` when the host has its own page design and layout; keep the integration enabled for legacy URL parity, or copy/adapt the routes in [`examples/theme`](../examples/theme) and pass custom `paths` to the plugin components.
+
+### URL parity wrappers
+
+The packaged integration adds these legacy routes automatically. Query strings are preserved:
+
+| Legacy path                     | Behavior                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| `/api/public/standings`         | `308` to `/_emdash/api/plugins/lower-league-manager/standings`                             |
+| `/api/public/standings.csv`     | `308` to `/_emdash/api/plugins/lower-league-manager/csv/standings`                         |
+| `/api/public/fixtures`          | `308` to `/_emdash/api/plugins/lower-league-manager/fixtures`                              |
+| `/api/public/fixtures.csv`      | `308` to `/_emdash/api/plugins/lower-league-manager/csv/fixtures`                          |
+| `/api/public/player-stats`      | `308` to `/_emdash/api/plugins/lower-league-manager/player-stats`                          |
+| `/api/public/player-stats.csv`  | `308` to `/_emdash/api/plugins/lower-league-manager/csv/player-stats`                      |
+| `/api/public/team-stats`        | `308` to `/_emdash/api/plugins/lower-league-manager/team-stats`                            |
+| `/api/public/team-stats.csv`    | `308` to `/_emdash/api/plugins/lower-league-manager/csv/team-stats`                        |
+| `/api/public/matches/<id>/live` | `308` to `/_emdash/api/plugins/lower-league-manager/live?matchId=<id>` (`no-store`)        |
+| `/fixtures.ics`                 | Serves the iCalendar feed directly from the fixture loader (`public, max-age=300`)         |
+| `/crests/<id>`                  | `302` to the team's versioned EmDash media URL, or `404` when the team or crest is missing |
+
+Unknown `/api/public/*` paths return `404`. The plugin's raw routes intentionally return plain JSON/CSV/ICS rather than EmDash's `{ success, data }` envelope.
 
 ## Theme ownership
 
-EmDash plugins cannot serve arbitrary public HTML routes. The host theme owns `/table`, `/fixtures`, `/teams`, `/teams/[slug]`, `/players`, `/players/[slug]`, `/player-stats`, `/team-stats`, `/live`, and `/live/[id]`; the plugin supplies the loaders and components to keep those wrappers thin.
+EmDash plugins cannot serve arbitrary public HTML routes. The host theme owns `/table`, `/fixtures`, `/teams`, `/teams/[slug]`, `/players`, `/players/[slug]`, `/player-stats`, `/team-stats`, `/live`, and `/live/[id]`; the plugin supplies the loaders and components to keep those wrappers thin. The packaged starter theme is an optional host-side integration that injects those wrappers for you.
 
 ## Theme modes (system / light / dark)
 
@@ -43,7 +100,43 @@ The plugin stylesheet supports the standard EmDash/host theme conventions:
 - Admin CSS follows EmDash's resolved `[data-mode]` attribute and Kumo tokens rather than overriding the admin's own theme.
 - Sets an appropriate `color-scheme` so native controls, scrollbars, and form inputs match.
 
-The host theme is responsible for persisting the user's System/Light/Dark preference and setting `data-mode` on the document root before paint. The standalone Lower League Manager app uses `localStorage` key `llm-theme` with a `system | light | dark` preference and a `data-theme-toggle` button as the reference implementation.
+The host theme is responsible for persisting the user's System/Light/Dark preference and setting `data-mode` on the document root before paint. The packaged starter layout implements this with `localStorage` key `llm-theme` and a `data-theme-toggle` button, matching the standalone Lower League Manager app.
+
+## Fresh-host verification
+
+Use this checklist on a disposable fresh EmDash host (or a staging deployment) before cutover:
+
+1. **Install and configure**
+   - Install the plugin package, register `lowerLeagueManagerPlugin()`, and add `lowerLeagueManagerTheme()` to `astro.config.mjs`.
+   - Ensure D1/R2 bindings are configured for the chosen adapter, apply EmDash migrations, and run `npm run dev`.
+2. **Populate data**
+   - For a disposable evaluation host, seed the sample league with the example `api/seed-league` route.
+   - For real data, run the migration importer from [`docs/MIGRATION.md`](./MIGRATION.md) with `dryRun: true`, review the validation report, then apply and re-run to confirm all rows report `unchanged`.
+3. **Verify starter pages**
+   - Confirm all pages return `200` and render navigation, sorted tables, filters, and links with the expected `base` prefix:
+     - `/table`, `/fixtures`, `/teams`, `/teams/<slug>`
+     - `/players`, `/players/<slug>`, `/player-stats`, `/team-stats`
+     - `/live`, `/live/<match-id>`
+   - Confirm missing team/player/match slugs return `404` with a helpful message.
+   - Toggle the theme button through System, Light, and Dark; reload and confirm the preference persists and `data-mode` matches the resolved mode.
+   - Check layouts at desktop, 390 px, and 320 px widths.
+4. **Verify plugin data routes**
+   - Check JSON responses for `/standings`, `/player-stats`, `/team-stats`, `/fixtures`, and `/live?matchId=<id>`.
+   - Check CSV downloads and the fixture ICS feed (`/_emdash/api/plugins/lower-league-manager/ics/fixtures`) with expected cache headers.
+   - Confirm inactive players are hidden and player photos only render when consent is confirmed.
+5. **Verify legacy URL parity**
+   - Request `/api/public/standings`, `/api/public/standings.csv`, `/api/public/fixtures`, `/api/public/fixtures.csv`, `/api/public/player-stats`, `/api/public/player-stats.csv`, `/api/public/team-stats`, and `/api/public/team-stats.csv`; each should redirect with its query string intact and return the same data as the plugin route.
+   - Request `/api/public/matches/<id>/live`; it should redirect to the no-store live route and return the match snapshot.
+   - Request `/fixtures.ics`; confirm `text/calendar`, the attachment/inline filename behavior, and fixture events.
+   - Request `/crests/<team-id>`; confirm a `302` to the versioned media URL, and a `404` for a team without a crest.
+   - Request an unknown `/api/public/unknown` path; confirm `404`.
+6. **Verify admin workflows**
+   - Open the plugin admin page and confirm every tab loads without console errors.
+   - Create or edit a fixture/result and confirm standings, stats, and exports update immediately.
+   - In the Live Console, start a match, add and undo events, finish a match, and cancel a live match; confirm public live polling stops for terminal states.
+7. **Build and deploy check**
+   - Run the host typecheck/build command (`npm run typecheck`, `npm run build`) and deploy to a staging environment.
+   - Re-run the route, redirect, cache-header, and admin checks against the staging URL before pointing production DNS at the new site.
 
 ## Local dev cache
 

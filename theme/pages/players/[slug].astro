@@ -1,0 +1,24 @@
+---
+import StarterLayout from "../../StarterLayout.astro";
+import themeConfig from "virtual:lower-league-manager-theme/config";
+import { PlayerProfile } from "emdash-plugin-lower-league-manager/astro";
+import { loadPlayerProfilePage } from "emdash-plugin-lower-league-manager/server";
+
+const profile = await loadPlayerProfilePage(Astro.params.slug ?? "");
+if (!profile) {
+  Astro.response.status = 404;
+}
+---
+
+<StarterLayout title={profile ? profile.name : "Player not found"}>
+  {
+    profile ? (
+      <PlayerProfile profile={profile} paths={themeConfig.paths} />
+    ) : (
+      <p class="empty-state">
+        Player not found.{" "}
+        <a href={themeConfig.paths.players}>Browse all players</a>.
+      </p>
+    )
+  }
+</StarterLayout>

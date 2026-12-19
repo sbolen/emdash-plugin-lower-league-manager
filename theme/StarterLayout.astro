@@ -1,0 +1,256 @@
+---
+import "../src/styles/lower-league-manager.css";
+import themeConfig from "virtual:lower-league-manager-theme/config";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const currentPath = Astro.url.pathname;
+const navItems = [
+  { href: themeConfig.paths.table, label: "Table" },
+  { href: themeConfig.paths.fixtures, label: "Fixtures" },
+  { href: themeConfig.paths.teams, label: "Teams" },
+  { href: themeConfig.paths.players, label: "Players" },
+  { href: themeConfig.paths.playerStats, label: "Player stats" },
+  { href: themeConfig.paths.teamStats, label: "Team stats" },
+  { href: themeConfig.paths.live, label: "Live" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title} · {themeConfig.title}</title>
+    <script is:inline>
+      (() => {
+        let preference = "system";
+        try {
+          const stored = localStorage.getItem("llm-theme");
+          if (stored === "light" || stored === "dark" || stored === "system") {
+            preference = stored;
+          }
+        } catch {
+          // Use the system preference when storage is unavailable.
+        }
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        const mode =
+          preference === "dark" || (preference === "system" && prefersDark)
+            ? "dark"
+            : "light";
+        document.documentElement.dataset.themePreference = preference;
+        document.documentElement.dataset.mode = mode;
+        document.documentElement.style.colorScheme = mode;
+      })();
+    </script>
+    <style>
+      body {
+        margin: 0;
+        background: var(--llm-color-bg);
+        color: var(--llm-color-text);
+        font-family: var(--llm-font-sans);
+        line-height: 1.5;
+      }
+
+      a {
+        color: var(--llm-color-accent);
+      }
+
+      .llm-starter-skip-link {
+        position: absolute;
+        top: -4rem;
+        left: 1rem;
+        z-index: 100;
+        padding: 0.6rem 0.9rem;
+        border-radius: 0.5rem;
+        background: var(--llm-color-accent);
+        color: var(--llm-color-on-accent);
+      }
+
+      .llm-starter-skip-link:focus {
+        top: 1rem;
+      }
+
+      .llm-starter-header {
+        border-bottom: 1px solid var(--llm-color-border);
+        background: var(--llm-color-surface);
+      }
+
+      .llm-starter-header-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+        width: min(100% - 2rem, 76rem);
+        margin: 0 auto;
+        padding: 0.9rem 0;
+      }
+
+      .llm-starter-brand {
+        color: var(--llm-color-text);
+        font-size: 1.15rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .llm-starter-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem 0.9rem;
+      }
+
+      .llm-starter-nav a {
+        padding: 0.25rem 0;
+        color: var(--llm-color-muted);
+        font-size: 0.925rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .llm-starter-nav a:hover,
+      .llm-starter-nav a[aria-current="page"] {
+        color: var(--llm-color-accent);
+        text-decoration: underline;
+      }
+
+      .llm-starter-main {
+        width: min(100% - 2rem, 76rem);
+        margin: 0 auto;
+        padding: 2rem 0 4rem;
+      }
+
+      :focus-visible {
+        outline: 3px solid var(--llm-color-focus);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="llm-starter-skip-link" href="#main-content">Skip to content</a>
+    <header class="llm-starter-header">
+      <div class="llm-starter-header-inner">
+        <a class="llm-starter-brand" href={themeConfig.paths.table}>
+          {themeConfig.title}
+        </a>
+        <nav class="llm-starter-nav" aria-label="League">
+          {
+            navItems.map((item) => (
+              <a
+                href={item.href}
+                aria-current={
+                  currentPath === item.href ||
+                  currentPath.startsWith(`${item.href}/`)
+                    ? "page"
+                    : undefined
+                }
+              >
+                {item.label}
+              </a>
+            ))
+          }
+          <button
+            class="btn btn-secondary btn-small"
+            type="button"
+            data-theme-toggle
+          >
+            Theme: System
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main-content" class="llm-starter-main">
+      <slot />
+    </main>
+    <script>
+      type ThemePreference = "system" | "light" | "dark";
+      const storageKey = "llm-theme";
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+      function readPreference(): ThemePreference {
+        try {
+          const stored = localStorage.getItem(storageKey);
+          if (stored === "light" || stored === "dark" || stored === "system") {
+            return stored;
+          }
+        } catch {
+          // Ignore unavailable storage.
+        }
+        return "system";
+      }
+
+      function resolveMode(preference: ThemePreference): "light" | "dark" {
+        if (preference === "light" || preference === "dark") {
+          return preference;
+        }
+        return media.matches ? "dark" : "light";
+      }
+
+      function labelFor(preference: ThemePreference): string {
+        return `Theme: ${preference.charAt(0).toUpperCase()}${preference.slice(1)}`;
+      }
+
+      function applyPreference(
+        preference: ThemePreference,
+        persist = false,
+      ): void {
+        const root = document.documentElement;
+        const mode = resolveMode(preference);
+        root.dataset.themePreference = preference;
+        root.dataset.mode = mode;
+        root.style.colorScheme = mode;
+        if (persist) {
+          try {
+            localStorage.setItem(storageKey, preference);
+          } catch {
+            // Ignore unavailable storage.
+          }
+        }
+        for (const toggle of document.querySelectorAll<HTMLButtonElement>(
+          "[data-theme-toggle]",
+        )) {
+          toggle.textContent = labelFor(preference);
+          toggle.setAttribute(
+            "aria-label",
+            `${labelFor(preference)}. Click to change theme.`,
+          );
+        }
+      }
+
+      const nextPreference: Record<ThemePreference, ThemePreference> = {
+        system: "light",
+        light: "dark",
+        dark: "system",
+      };
+
+      function initTheme(): void {
+        applyPreference(readPreference());
+        for (const toggle of document.querySelectorAll<HTMLButtonElement>(
+          "[data-theme-toggle]",
+        )) {
+          toggle.addEventListener("click", () => {
+            applyPreference(nextPreference[readPreference()], true);
+          });
+        }
+        media.addEventListener("change", () => {
+          if (readPreference() === "system") {
+            applyPreference("system");
+          }
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initTheme);
+      } else {
+        initTheme();
+      }
+    </script>
+  </body>
+</html>

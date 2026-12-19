@@ -1,0 +1,12 @@
+---
+import StarterLayout from "../../StarterLayout.astro";
+import themeConfig from "virtual:lower-league-manager-theme/config";
+import { TeamsDirectory } from "emdash-plugin-lower-league-manager/astro";
+import { loadTeamsPage } from "emdash-plugin-lower-league-manager/server";
+
+const { context, teams } = await loadTeamsPage(Astro.url);
+---
+
+<StarterLayout title="Teams">
+  <TeamsDirectory context={context} teams={teams} paths={themeConfig.paths} />
+</StarterLayout>

@@ -1,0 +1,17 @@
+---
+import StarterLayout from "../../StarterLayout.astro";
+import themeConfig from "virtual:lower-league-manager-theme/config";
+import { PlayersDirectory } from "emdash-plugin-lower-league-manager/astro";
+import { loadPlayersPage } from "emdash-plugin-lower-league-manager/server";
+
+const { context, rosters, activePlayers } = await loadPlayersPage(Astro.url);
+---
+
+<StarterLayout title="Players">
+  <PlayersDirectory
+    context={context}
+    rosters={rosters}
+    activePlayers={activePlayers}
+    paths={themeConfig.paths}
+  />
+</StarterLayout>
