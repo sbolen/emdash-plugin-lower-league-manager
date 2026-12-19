@@ -38,6 +38,9 @@ planned for later phases (see [Roadmap](#roadmap)).
   - `LiveEventTimeline`
   - `LiveMatchesList`
 - Read-only public JSON, CSV, calendar, and live snapshot routes.
+- A streaming, idempotent migration importer for existing Lower League Manager
+  CSV bundles or D1 databases, with validation reports (see
+  [`docs/MIGRATION.md`](./docs/MIGRATION.md)).
 - Theme-side server page loaders so host Astro routes stay thin.
 - Example theme routes in [`examples/theme`](./examples/theme).
 
@@ -356,6 +359,24 @@ Storage notes:
   `crest_media_id` and `crest_updated_at`). The ported crest validators enforce
   PNG/JPEG/WebP, 1 MB, and 2048 px limits when admin uploads are added.
 
+## Migrating existing data
+
+Use the migration importer to move an existing Lower League Manager D1 database
+or full-fidelity CSV bundle into the plugin's EmDash storage collections:
+
+```ts
+import {
+  formatMigrationReport,
+  importLegacyLeague,
+} from "emdash-plugin-lower-league-manager/migration";
+import { createCsvDirectorySource } from "emdash-plugin-lower-league-manager/migration/node";
+import { createD1LegacySource } from "emdash-plugin-lower-league-manager/migration";
+```
+
+Run with `dryRun: true` first and inspect the validation report. See
+[`docs/MIGRATION.md`](./docs/MIGRATION.md) for the dataset/column reference,
+D1 source, crest upload callback, field rules, and verification checklist.
+
 ## Local development
 
 ```sh
@@ -379,9 +400,9 @@ Seed the sample fictional league into a local EmDash host by calling
 2. **Phase 3 — Live matchday:** admin live console is implemented (start, add
    event, undo, finish/cancel). Remaining polish: browser/mobile accessibility
    verification and public polling integration testing in a host.
-3. **Follow-ups:** import path from an existing Lower League Manager D1
-   database/CSV, cached aggregate read models if league sizes require them,
-   and theme widgets/embedded display blocks if desired.
+3. **Follow-ups:** automated importer execution from the admin UI or a host
+   CLI, cached aggregate read models if league sizes require them, and theme
+   widgets/embedded display blocks if desired.
 
 ## License
 
