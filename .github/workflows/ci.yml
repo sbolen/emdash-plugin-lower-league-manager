@@ -24,3 +24,26 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: npm pack --dry-run
+
+  compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        emdash-version: ["1.0.1", "1.8.0"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci
+      - name: Install EmDash ${{ matrix.emdash-version }}
+        run: npm install --no-save --package-lock=false emdash@${{ matrix.emdash-version }}
+      - name: Verify EmDash ${{ matrix.emdash-version }}
+        env:
+          EXPECTED_EMDASH_VERSION: ${{ matrix.emdash-version }}
+        run: |
+          node -e "const fs = require('node:fs'); const actual = JSON.parse(fs.readFileSync('node_modules/emdash/package.json', 'utf8')).version; if (actual !== process.env.EXPECTED_EMDASH_VERSION) { console.error('Expected EmDash ' + process.env.EXPECTED_EMDASH_VERSION + ', found ' + actual); process.exit(1); }"
+      - run: npm run check
+      - run: npm run build
