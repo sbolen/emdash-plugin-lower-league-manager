@@ -37,7 +37,7 @@ function routeContext(
       },
     ),
     input,
-    plugin: { id: "lower-league-manager", version: "0.3.0" },
+    plugin: { id: "lower-league-manager", version: "0.3.1" },
   } as unknown as RouteContext<unknown>;
 }
 
