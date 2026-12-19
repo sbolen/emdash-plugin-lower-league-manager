@@ -1,8 +1,20 @@
 # Example theme routes
 
-These files show the small theme integration layer required by
-`emdash-plugin-lower-league-manager`. They are reference snippets for an EmDash
-Astro site, not a standalone project. Copy the routes you need into your site's
+Most hosts can use the packaged starter theme integration instead of copying
+these files:
+
+```ts
+import { lowerLeagueManagerTheme } from "emdash-plugin-lower-league-manager/theme";
+
+integrations: [
+  lowerLeagueManagerTheme({ base: "/league", title: "My League" }),
+];
+```
+
+That integration injects the starter pages plus legacy `/api/public/*`,
+`/fixtures.ics`, and `/crests/[id]` wrappers. The files in this directory remain
+reference snippets for custom layouts and route names. They are for an EmDash
+Astro site, not a standalone project; copy the routes you need into your site's
 `src/pages/` tree (the example mounts them under `/league` to avoid collisions
 with an existing theme).
 
@@ -17,3 +29,5 @@ with an existing theme).
 - `src/pages/api/seed-league.ts` writes the sample league for local evaluation.
   **Remove it or gate it to local development; do not ship an unauthenticated
   seed endpoint to production.**
+- For the full legacy URL parity mappings and a fresh-host verification
+  checklist, see [`docs/HOST_INTEGRATION.md`](../../docs/HOST_INTEGRATION.md).

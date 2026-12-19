@@ -1,0 +1,12 @@
+---
+import StarterLayout from "../../StarterLayout.astro";
+import themeConfig from "virtual:lower-league-manager-theme/config";
+import { LiveMatchesList } from "emdash-plugin-lower-league-manager/astro";
+import { loadLiveIndexPage } from "emdash-plugin-lower-league-manager/server";
+
+const { liveMatches } = await loadLiveIndexPage();
+---
+
+<StarterLayout title="Live">
+  <LiveMatchesList liveMatches={liveMatches} paths={themeConfig.paths} />
+</StarterLayout>

@@ -41,6 +41,8 @@ planned for later phases (see [Roadmap](#roadmap)).
 - A streaming, idempotent migration importer for existing Lower League Manager
   CSV bundles or D1 databases, with validation reports (see
   [`docs/MIGRATION.md`](./docs/MIGRATION.md)).
+- A packaged starter theme Astro integration with injected pages and legacy URL
+  parity wrappers (see [`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md)).
 - Theme-side server page loaders so host Astro routes stay thin.
 - Example theme routes in [`examples/theme`](./examples/theme).
 
@@ -156,6 +158,38 @@ Maintainer release checklist:
 5. Publish to npm when authenticated (`npm publish --access public` for the
    chosen package name/scope).
 
+## Starter theme and URL parity
+
+The package ships an optional Astro integration that injects starter league
+pages and legacy URL wrappers into a host EmDash site:
+
+```ts
+import react from "@astrojs/react";
+import { defineConfig } from "astro/config";
+import emdash from "emdash/astro";
+import { lowerLeagueManagerPlugin } from "emdash-plugin-lower-league-manager";
+import { lowerLeagueManagerTheme } from "emdash-plugin-lower-league-manager/theme";
+
+export default defineConfig({
+  output: "server",
+  integrations: [
+    react(),
+    lowerLeagueManagerTheme({ title: "My League" }),
+    emdash({ plugins: [lowerLeagueManagerPlugin()] }),
+  ],
+});
+```
+
+The integration registers `/table`, `/fixtures`, `/teams`,
+`/teams/[slug]`, `/players`, `/players/[slug]`, `/player-stats`,
+`/team-stats`, `/live`, and `/live/[id]` (optionally under a `base` prefix),
+plus legacy `/api/public/*`, `/fixtures.ics`, and `/crests/[id]` wrappers.
+Set `starterTheme: false` to add only the legacy parity endpoints, or
+`legacyRoutes: false` to skip them. The starter layout imports the plugin
+stylesheet and includes a System/Light/Dark theme toggle. See
+[`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md) for options, parity
+mappings, and the fresh-host verification checklist.
+
 ## Theme integration
 
 Import the component stylesheet once in the site layout or theme stylesheet:
@@ -207,13 +241,14 @@ API base (`/_emdash/api/plugins/lower-league-manager`).
 
 ### URL parity notes
 
-EmDash plugins cannot register arbitrary public Astro HTML routes, so the host
-theme owns pages such as `/table`, `/teams/[slug]`, and `/live/[id]`. The plugin
-serves raw data routes under `/_emdash/api/plugins/lower-league-manager/...`.
-If an existing Lower League Manager deployment links to `/api/public/...` or
-`/fixtures.ics`, add theme redirects/wrappers or point components at those
-routes with the `paths` prop. An example `/fixtures.ics` route is included in
-[`examples/theme/src/pages/fixtures.ics.ts`](./examples/theme/src/pages/fixtures.ics.ts).
+EmDash plugins cannot register arbitrary public Astro HTML routes on their own,
+so the host theme owns pages such as `/table`, `/teams/[slug]`, and
+`/live/[id]`. The plugin serves raw data routes under
+`/_emdash/api/plugins/lower-league-manager/...`. The optional
+`lowerLeagueManagerTheme()` integration injects starter pages and legacy
+`/api/public/*`, `/fixtures.ics`, and `/crests/[id]` parity wrappers. For
+custom themes, point components at custom routes with the `paths` prop and use
+the reference routes in [`examples/theme`](./examples/theme).
 
 ## Plugin routes
 

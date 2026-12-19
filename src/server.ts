@@ -42,6 +42,7 @@ import {
   type LiveMatchSnapshot,
   type LiveMatchSummary,
 } from "./lib/public-data";
+import { versionedCrestUrl } from "./lib/crests";
 import { parsePositiveInteger } from "./lib/validation";
 
 export { createEmDashLeagueStorage } from "./storage/em-dash-storage";
@@ -50,6 +51,7 @@ export { seedSampleLeague } from "./seed";
 export * from "./lib/public-data";
 export * from "./lib/validation";
 export * from "./lib/crests";
+export * from "./lib/legacy-routes";
 export * from "./lib/live-timeline";
 export * from "./lib/export/csv";
 export * from "./lib/export/tables";
@@ -223,6 +225,26 @@ export async function loadPlayerProfilePage(
 ): Promise<PublicPlayerProfile | null> {
   const resolvedStorage = storage ?? (await createEmDashLeagueStorage());
   return getPublicPlayerBySlug(resolvedStorage, slug);
+}
+
+/**
+ * Resolve a team's versioned crest media URL for legacy `/crests/<id>`
+ * redirects. Returns null when the team or crest does not exist.
+ */
+export async function loadTeamCrestUrl(
+  teamIdParam: string | undefined,
+  storage?: LeagueStorage,
+): Promise<string | null> {
+  const teamId = parsePositiveInteger(teamIdParam ?? "");
+  if (teamId === null) {
+    return null;
+  }
+  const resolvedStorage = storage ?? (await createEmDashLeagueStorage());
+  const team = await resolvedStorage.teams.get(String(teamId));
+  if (!team) {
+    return null;
+  }
+  return versionedCrestUrl(team.crest_url, team.crest_updated_at);
 }
 
 export interface PlayerStatsPageData {
