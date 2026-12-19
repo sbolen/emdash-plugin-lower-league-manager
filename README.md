@@ -62,7 +62,7 @@ its descriptor in `astro.config.mjs`.
 ```sh
 npm pack
 # in the EmDash site:
-npm install /path/to/emdash-plugin-lower-league-manager-0.2.0.tgz
+npm install /path/to/emdash-plugin-lower-league-manager-0.3.0.tgz
 ```
 
 ```ts
@@ -104,7 +104,7 @@ From npm (once published):
 # npm
 npm install emdash-plugin-lower-league-manager@latest
 # or pin a specific release
-npm install emdash-plugin-lower-league-manager@0.2.0
+npm install emdash-plugin-lower-league-manager@0.3.0
 
 # pnpm
 pnpm add emdash-plugin-lower-league-manager@latest
@@ -122,7 +122,7 @@ From a release tarball:
 ```sh
 # download the tarball from the GitHub Release, or build it from a checkout:
 # npm pack
-npm install /path/to/emdash-plugin-lower-league-manager-0.2.0.tgz
+npm install /path/to/emdash-plugin-lower-league-manager-0.3.0.tgz
 npm run build
 npm run deploy
 ```

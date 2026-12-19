@@ -1,6 +1,6 @@
 {
   "name": "emdash-plugin-lower-league-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "EmDash plugin for managing and publishing amateur football league data with Lower League Manager.",
   "type": "module",
   "license": "MIT",
