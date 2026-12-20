@@ -283,9 +283,15 @@ describe("mutation layer", () => {
         name: "Eastside Park",
         slug: "",
         city: "Springfield",
+        latitude: "39.7817",
+        longitude: "-89.6501",
       });
       expect(created.slug).toBe("eastside-park");
       expect(created.id).toBe(4);
+      expect(created).toMatchObject({
+        latitude: 39.7817,
+        longitude: -89.6501,
+      });
 
       const updated = await updateVenue(ctx, {
         id: created.id,
@@ -293,6 +299,52 @@ describe("mutation layer", () => {
         slug: "eastside-sports-park",
       });
       expect(updated.name).toBe("Eastside Sports Park");
+      // Coordinates are preserved when an update omits them.
+      expect(updated).toMatchObject({
+        latitude: 39.7817,
+        longitude: -89.6501,
+      });
+
+      const cleared = await updateVenue(ctx, {
+        id: created.id,
+        name: "Eastside Sports Park",
+        slug: "eastside-sports-park",
+        latitude: "",
+        longitude: "",
+      });
+      expect(cleared.latitude).toBeNull();
+      expect(cleared.longitude).toBeNull();
+
+      await expectMutationError(
+        createVenue(ctx, {
+          name: "Bad Latitude",
+          slug: "bad-latitude",
+          latitude: "91",
+          longitude: "0",
+        }),
+        "VALIDATION_ERROR",
+        /latitude/i,
+      );
+      await expectMutationError(
+        createVenue(ctx, {
+          name: "Partial Coordinates",
+          slug: "partial-coordinates",
+          latitude: "39.78",
+          longitude: "",
+        }),
+        "VALIDATION_ERROR",
+        /both latitude and longitude/i,
+      );
+      await expectMutationError(
+        createVenue(ctx, {
+          name: "Bad Longitude",
+          slug: "bad-longitude",
+          latitude: "0",
+          longitude: "west",
+        }),
+        "VALIDATION_ERROR",
+        /longitude/i,
+      );
 
       await deleteVenue(ctx, { id: 1 });
       const team = await storage.teams.get("1");

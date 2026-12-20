@@ -51,6 +51,10 @@ export interface VenueDocument {
   postal_code: string | null;
   country: string | null;
   notes: string | null;
+  /** Optional decimal latitude for the home-field map marker. */
+  latitude?: number | null;
+  /** Optional decimal longitude for the home-field map marker. */
+  longitude?: number | null;
   created_at: string;
   updated_at: string;
 }

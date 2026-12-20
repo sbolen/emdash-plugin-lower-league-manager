@@ -11,9 +11,9 @@ keeps the public display layer accessible and mobile-friendly.
 **Status:** Phase 1 foundation and read-only display are implemented, along with
 the Phase 2 admin models: seasons, competitions, venues, teams, players,
 rosters, fixtures, and box scores. Live matchday controls, player nationality
-and media-library photo selection, an admin CSV importer, read-model caching,
-concurrency hardening, and private MCP tools are implemented (see
-[Roadmap](#roadmap)).
+and media-library photo selection, home venue maps, an admin CSV importer,
+read-model caching, concurrency hardening, and private MCP tools are
+implemented (see [Roadmap](#roadmap)).
 
 ## What is included
 
@@ -32,6 +32,7 @@ concurrency hardening, and private MCP tools are implemented (see
   - `FixturesTable`
   - `TeamsDirectory`
   - `TeamProfile`
+  - `VenueMap`
   - `PlayersDirectory`
   - `PlayerProfile`
   - `PlayerStatsTable`
@@ -295,7 +296,7 @@ plugin appears in the admin sidebar with these pages:
 | ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Seasons      | `/_emdash/admin/plugins/lower-league-manager/seasons`      | Season names, dates, scoring, tiebreakers, current season                                     |
 | Competitions | `/_emdash/admin/plugins/lower-league-manager/competitions` | Divisions/cups/friendlies and team memberships                                                |
-| Venues       | `/_emdash/admin/plugins/lower-league-manager/venues`       | Grounds and addresses                                                                         |
+| Venues       | `/_emdash/admin/plugins/lower-league-manager/venues`       | Grounds, addresses, map coordinates, and map marker picker                                    |
 | Teams        | `/_emdash/admin/plugins/lower-league-manager/teams`        | Team names, short names, home venues, crest URL/media reference                               |
 | Fixtures     | `/_emdash/admin/plugins/lower-league-manager/fixtures`     | Fixtures, states, and final scores                                                            |
 | Players      | `/_emdash/admin/plugins/lower-league-manager/players`      | Profiles, positions, nationality, photo URL/media picker/upload, photo consent, active status |
@@ -333,6 +334,27 @@ Player nationalities use ISO 3166-1 alpha-2 codes plus the four UK home nations
 (`GB-ENG`, `GB-SCT`, `GB-WLS`, `GB-NIR`) and accept country names on CSV import
 or mutation input.
 
+## Home venue maps
+
+Venues support optional decimal `latitude` and `longitude` fields (backward
+compatible with existing venue documents). The admin Venues page includes a
+MapLibre map picker backed by [OpenFreeMap](https://openfreemap.org/) vector
+tiles and OpenStreetMap data: search a street address (one-shot OpenStreetMap
+Nominatim lookup from the admin browser, no API key or autocomplete), click
+the map, drag the marker, or edit/paste the coordinate fields manually. The
+picker focuses at street-level zoom and stores coordinates to 6 decimal places
+for precise placement. No plugin server-side network capability is required.
+
+When a team's home venue has coordinates, `TeamProfile` renders a `VenueMap`
+with a marker and an “Open in OpenStreetMap” link. MapLibre displays the
+required OpenFreeMap/OpenStreetMap attribution automatically. Hosts with a
+strict Content-Security-Policy should allow `https://tiles.openfreemap.org` for
+map tiles/styles and `https://nominatim.openstreetmap.org` for admin address
+search (and `blob:` in `worker-src`/`script-src` if MapLibre worker assets are
+blocked); see the CSP notes in
+[`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md). The map is hidden
+when a venue has no coordinates.
+
 Admin pages currently use plain React controls with plugin-scoped styles, so
 they do not require a specific Kumo version in the host site.
 
@@ -362,6 +384,7 @@ overwrite a match that is currently live.
 ## Admin polish and readiness
 
 - The Teams page and Players page include EmDash media-library pickers for image assets, with URL/media-ID fields still available for custom values.
+- The Venues page includes a MapLibre/OpenFreeMap location picker plus manual latitude/longitude fields; Team profiles show the home venue map.
 - The Import page uploads a named CSV bundle, runs a dry-run validation by default, can upload crests to the media library, and displays dataset counts and row-level issues.
 - The Export page downloads CSV datasets (standings, fixtures, player stats, team stats, rosters, players, teams, venues) through CSRF-protected private routes.
 - Box-score entry filters player choices by the selected team's roster when rosters exist.
@@ -401,6 +424,9 @@ materialize schema defaults.
   quoting plus formula-injection protection.
 - Player privacy rules are preserved: only active players appear publicly, and
   `photo_url` is only exposed when `photo_consent = 1`.
+- Venue maps load OpenFreeMap tiles directly in the visitor's browser with
+  required OpenStreetMap attribution; the plugin makes no server-side map
+  requests and stores only the venue's chosen coordinates.
 - The example `api/seed-league` route is for local evaluation only. Do not
   deploy an unauthenticated seed endpoint.
 
@@ -414,7 +440,7 @@ declared indexes and unique indexes:
 | `seasons`                 | Seasons, scoring, tiebreakers, current flag           |
 | `competitions`            | League/cup/friendly competitions by season            |
 | `competition_memberships` | Teams entered in a competition                        |
-| `venues`                  | Grounds and addresses                                 |
+| `venues`                  | Grounds, addresses, optional map coordinates          |
 | `teams`                   | Teams, optional home venue, crest media reference/URL |
 | `players`                 | Player profiles, photo URL and consent flag           |
 | `squad_members`           | Season/team/player roster with optional shirt number  |

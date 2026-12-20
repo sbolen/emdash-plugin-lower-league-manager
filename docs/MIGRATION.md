@@ -60,7 +60,7 @@ Pass a directory containing `<dataset>.csv` files to `createCsvDirectorySource`,
 The dataset filenames and source columns are:
 
 - `seasons.csv`: `id,name,slug,start_date,end_date,is_current,points_win,points_draw,points_loss,tiebreakers,created_at,updated_at`
-- `venues.csv`: `id,name,slug,address_line1,address_line2,city,region,postal_code,country,notes,created_at,updated_at`
+- `venues.csv`: `id,name,slug,address_line1,address_line2,city,region,postal_code,country,notes,latitude,longitude,created_at,updated_at` (`latitude`/`longitude` are optional)
 - `teams.csv`: `id,name,slug,short_name,home_venue_id,notes,created_at,updated_at`
 - `players.csv`: `id,first_name,last_name,display_name,slug,position,nationality,photo_url,photo_media_id,photo_consent,bio,is_active,created_at,updated_at`
 - `competitions.csv`: `id,season_id,name,slug,kind,description,display_order,created_at,updated_at`
@@ -112,6 +112,7 @@ The importer always processes datasets reference-first, regardless of file order
 - Store slug values exactly as exported for public URLs; invalid slugs are rejected rather than rewritten.
 - Map status `cancelled` to `cancelled` (displayed as "Canceled") and keep completed scores only for completed matches. Non-completed rows with scores import with scores cleared and a `SCORES_DROPPED` warning.
 - Convert `team_crests` blobs by uploading images to the EmDash media library, then store `crest_media_id`, `crest_url`, and `crest_updated_at` on the team document. Without an `uploadCrest` callback, crest rows are skipped with a `CREST_UPLOAD_SKIPPED` warning. Existing crests are preserved by re-imports when the source team table has no crest columns.
+- Preserve venue `latitude`/`longitude` pairs when present; missing columns keep existing coordinates, while malformed or out-of-range pairs are cleared with an `INVALID_COORDINATES` warning.
 - Preserve `nationality` codes (accepts country names too; unrecognized values are cleared with an `INVALID_NATIONALITY` warning).
 - Preserve `photo_consent`: a player photo URL is cleared with a `PHOTO_CONSENT_MISSING` warning unless consent is explicitly confirmed. Optional `photo_media_id` values are preserved.
 - Keep `match_events.related_player_id` as the assist provider for goals; clear it with an `ASSIST_CLEARED` warning on non-scoring events and clear player references when deleting players during migration.
@@ -128,7 +129,7 @@ The importer always processes datasets reference-first, regardless of file order
 - `issues`: error and warning objects with `dataset`, `code`, `message`, and optional `row`, `recordId`, and `field`.
 - `totals`: aggregate counts including `errors`.
 
-Use `formatMigrationReport(report)` for a terminal/CI-friendly summary. Common issue codes include `HEADER_MISSING`, `CSV_ROW_MALFORMED`, `SOURCE_ERROR`, `DUPLICATE_SLUG`, `DUPLICATE_NAME`, `DUPLICATE_SHIRT`, `MISSING_REFERENCE`, `INVALID_VALUE`, `PHOTO_CONSENT_MISSING`, `SCORES_DROPPED`, `ASSIST_CLEARED`, `CURRENT_SEASON_REPLACED`, `CREST_MIME_MISMATCH`, `CREST_UPLOAD_SKIPPED`, and `CREST_UPLOAD_FAILED`.
+Use `formatMigrationReport(report)` for a terminal/CI-friendly summary. Common issue codes include `HEADER_MISSING`, `CSV_ROW_MALFORMED`, `SOURCE_ERROR`, `DUPLICATE_SLUG`, `DUPLICATE_NAME`, `DUPLICATE_SHIRT`, `MISSING_REFERENCE`, `INVALID_VALUE`, `PHOTO_CONSENT_MISSING`, `INVALID_COORDINATES`, `SCORES_DROPPED`, `ASSIST_CLEARED`, `CURRENT_SEASON_REPLACED`, `CREST_MIME_MISMATCH`, `CREST_UPLOAD_SKIPPED`, and `CREST_UPLOAD_FAILED`.
 
 ## Verification
 

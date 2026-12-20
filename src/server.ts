@@ -49,6 +49,7 @@ export { createEmDashLeagueStorage } from "./storage/em-dash-storage";
 export { PLUGIN_ID, PLUGIN_VERSION } from "./storage/schema";
 export { seedSampleLeague } from "./seed";
 export * from "./lib/public-data";
+export * from "./lib/geo";
 export * from "./lib/validation";
 export * from "./lib/crests";
 export * from "./lib/legacy-routes";

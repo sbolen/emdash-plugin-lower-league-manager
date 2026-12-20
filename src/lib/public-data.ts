@@ -1,4 +1,5 @@
 import { versionedCrestUrl } from "./crests";
+import { readVenueCoordinates } from "./geo";
 import {
   collectAll,
   getAll,
@@ -141,6 +142,8 @@ export interface PublicTeamProfile {
     venueName: string | null;
     venueCity: string | null;
     venueRegion: string | null;
+    venueLatitude: number | null;
+    venueLongitude: number | null;
     crestUrl: string | null;
   };
   competitions: Array<{ id: number; name: string; slug: string; kind: string }>;
@@ -823,6 +826,9 @@ export async function getPublicTeamBySlug(
     );
   }
 
+  const venueCoordinates = venue
+    ? readVenueCoordinates(venue.latitude, venue.longitude)
+    : null;
   return {
     team: {
       id: team.id,
@@ -832,6 +838,8 @@ export async function getPublicTeamBySlug(
       venueName: venue?.name ?? null,
       venueCity: venue?.city ?? null,
       venueRegion: venue?.region ?? null,
+      venueLatitude: venueCoordinates?.latitude ?? null,
+      venueLongitude: venueCoordinates?.longitude ?? null,
       crestUrl: versionedCrestUrl(team.crest_url, team.crest_updated_at),
     },
     competitions: competitions.map((competition) => ({

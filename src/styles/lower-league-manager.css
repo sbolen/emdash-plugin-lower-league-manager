@@ -613,6 +613,45 @@ th[aria-sort="descending"] .sort-indicator::before {
   box-shadow: var(--llm-shadow-card-lift);
 }
 
+.venue-map {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.venue-map-canvas {
+  width: 100%;
+  height: min(55vw, 20rem);
+  min-height: 13rem;
+  border: 1px solid var(--llm-color-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--llm-color-bg);
+}
+
+.venue-map-fallback {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: var(--llm-color-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.venue-map-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--llm-color-muted);
+  font-size: 0.875rem;
+}
+
+.venue-map-caption .btn {
+  min-height: 2.25rem;
+}
+
 input[type="file"].form-control {
   padding: 0.45rem 0.6rem;
 }

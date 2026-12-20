@@ -8,6 +8,11 @@ import {
 } from "../lib/crests";
 import { isValidCountryCode, resolveCountryCode } from "../lib/countries";
 import {
+  isValidLatitude,
+  isValidLongitude,
+  parseCoordinateInput,
+} from "../lib/geo";
+import {
   DEFAULT_TIEBREAKERS,
   isAllowedPhotoUrl,
   isTiebreakerKey,
@@ -616,6 +621,49 @@ async function mapVenue(
       "address_line2",
     );
   }
+  let latitude: number | null = hasColumn(row, "latitude")
+    ? null
+    : (existing?.latitude ?? null);
+  let longitude: number | null = hasColumn(row, "longitude")
+    ? null
+    : (existing?.longitude ?? null);
+  if (hasColumn(row, "latitude") || hasColumn(row, "longitude")) {
+    const latitudeInput = parseCoordinateInput(
+      hasColumn(row, "latitude") ? row.latitude : (existing?.latitude ?? null),
+    );
+    const longitudeInput = parseCoordinateInput(
+      hasColumn(row, "longitude")
+        ? row.longitude
+        : (existing?.longitude ?? null),
+    );
+    const bothEmpty =
+      latitudeInput.valid &&
+      longitudeInput.valid &&
+      latitudeInput.value === null &&
+      longitudeInput.value === null;
+    const validPair =
+      latitudeInput.valid &&
+      longitudeInput.valid &&
+      latitudeInput.value !== null &&
+      longitudeInput.value !== null &&
+      isValidLatitude(latitudeInput.value) &&
+      isValidLongitude(longitudeInput.value);
+    if (bothEmpty) {
+      latitude = null;
+      longitude = null;
+    } else if (validPair) {
+      latitude = latitudeInput.value;
+      longitude = longitudeInput.value;
+    } else {
+      latitude = null;
+      longitude = null;
+      ctx.addWarning(
+        "INVALID_COORDINATES",
+        "Venue latitude/longitude must be a valid pair (latitude -90 to 90, longitude -180 to 180); cleared.",
+        "latitude",
+      );
+    }
+  }
   if (slug && !ctx.errors.some((error) => error.field === "slug")) {
     await assertUniqueSlug(storage.venues, slug, String(id), "venue", ctx);
   }
@@ -635,6 +683,8 @@ async function mapVenue(
       postal_code: optionalText(row.postal_code),
       country: optionalText(row.country),
       notes: optionalText(row.notes),
+      latitude,
+      longitude,
       ...stamps,
     },
   };

@@ -116,6 +116,8 @@ function sampleCsvSource(
         "postal_code",
         "country",
         "notes",
+        "latitude",
+        "longitude",
         "created_at",
         "updated_at",
       ],
@@ -131,6 +133,8 @@ function sampleCsvSource(
           "62701",
           "US",
           "Parking behind the clubhouse",
+          "39.7817",
+          "-89.6501",
           SOURCE_TIME,
           SOURCE_TIME,
         ],
@@ -145,6 +149,8 @@ function sampleCsvSource(
           null,
           null,
           null,
+          "91",
+          "0",
           SOURCE_TIME,
           SOURCE_TIME,
         ],
@@ -448,6 +454,12 @@ describe("legacy league importer", () => {
     expect(await storage.venues.get("3")).toMatchObject({
       address_line1: "1 Park Way",
       city: "Springfield",
+      latitude: 39.7817,
+      longitude: -89.6501,
+    });
+    expect(await storage.venues.get("4")).toMatchObject({
+      latitude: null,
+      longitude: null,
     });
     expect(await storage.teams.get("7")).toMatchObject({
       id: 7,
@@ -523,6 +535,11 @@ describe("legacy league importer", () => {
           level: "warning",
           code: "ASSIST_CLEARED",
           recordId: "31",
+        }),
+        expect.objectContaining({
+          level: "warning",
+          code: "INVALID_COORDINATES",
+          recordId: "4",
         }),
       ]),
     );

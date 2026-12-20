@@ -176,6 +176,8 @@ export interface VenueExportRow {
   postalCode: string | null;
   country: string | null;
   notes: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export function venuesToCsv(rows: VenueExportRow[]): string {
@@ -191,6 +193,8 @@ export function venuesToCsv(rows: VenueExportRow[]): string {
       { header: "Postal Code", value: (row) => row.postalCode },
       { header: "Country", value: (row) => row.country },
       { header: "Notes", value: (row) => row.notes },
+      { header: "Latitude", value: (row) => row.latitude },
+      { header: "Longitude", value: (row) => row.longitude },
     ],
     csvOptions,
   );

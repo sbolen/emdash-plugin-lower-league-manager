@@ -1,0 +1,98 @@
+---
+import {
+  formatCoordinates,
+  openStreetMapUrl,
+  VENUE_MAP_FOCUS_ZOOM,
+  VENUE_MAP_STYLE_URL,
+} from "../../lib/geo";
+
+interface Props {
+  latitude: number;
+  longitude: number;
+  name?: string | null;
+  address?: string | null;
+}
+
+const { latitude, longitude, name, address } = Astro.props;
+const mapLabel = name ? `Map of ${name}` : "Venue location map";
+const coordinateLabel = formatCoordinates(latitude, longitude);
+const osmUrl = openStreetMapUrl(latitude, longitude);
+---
+
+<figure class="venue-map">
+  <div
+    class="venue-map-canvas"
+    data-llm-venue-map
+    data-latitude={String(latitude)}
+    data-longitude={String(longitude)}
+    data-style={VENUE_MAP_STYLE_URL}
+    data-zoom={String(VENUE_MAP_FOCUS_ZOOM)}
+    role="region"
+    aria-label={mapLabel}
+  >
+  </div>
+  <figcaption class="venue-map-caption">
+    <span>
+      {address ? `${address} · ${coordinateLabel}` : coordinateLabel}
+    </span>
+    <a
+      class="btn btn-secondary btn-small"
+      href={osmUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Open in OpenStreetMap
+    </a>
+  </figcaption>
+</figure>
+
+<script>
+  import { Map, Marker, NavigationControl } from "maplibre-gl";
+  import "maplibre-gl/dist/maplibre-gl.css";
+
+  function initVenueMaps() {
+    const elements = document.querySelectorAll<HTMLElement>(
+      "[data-llm-venue-map]",
+    );
+    for (const element of elements) {
+      if (element.dataset.mapReady === "true") continue;
+      const latitude = Number(element.dataset.latitude);
+      const longitude = Number(element.dataset.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+      element.dataset.mapReady = "true";
+      try {
+        const map = new Map({
+          container: element,
+          style:
+            element.dataset.style ??
+            "https://tiles.openfreemap.org/styles/liberty",
+          center: [longitude, latitude],
+          zoom: Number(element.dataset.zoom ?? 15),
+          scrollZoom: false,
+        });
+        map.addControl(
+          new NavigationControl({ showCompass: false }),
+          "top-right",
+        );
+        new Marker({ color: "#12613a" })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+      } catch {
+        element.dataset.mapReady = "false";
+        element.classList.add("venue-map-fallback");
+        element.textContent = "Map could not be loaded in this browser.";
+      }
+    }
+  }
+
+  function run() {
+    initVenueMaps();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run, { once: true });
+  } else {
+    run();
+  }
+  document.addEventListener("astro:page-load", run);
+</script>
