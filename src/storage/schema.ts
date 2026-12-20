@@ -1,7 +1,7 @@
 import type { PluginStorageConfig } from "emdash";
 
 export const PLUGIN_ID = "lower-league-manager";
-export const PLUGIN_VERSION = "0.4.0";
+export const PLUGIN_VERSION = "0.5.0";
 
 export type CompetitionKind = "league" | "cup" | "friendly";
 
