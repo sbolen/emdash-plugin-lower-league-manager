@@ -14,8 +14,8 @@ export const VENUE_MAP_ADDRESS_SEARCH_URL =
 /** [longitude, latitude] MapLibre default when a venue has no coordinates yet. */
 export const VENUE_MAP_DEFAULT_CENTER: [number, number] = [0, 20];
 export const VENUE_MAP_DEFAULT_ZOOM = 1.5;
-export const VENUE_MAP_FOCUS_ZOOM = 17;
-export const VENUE_MAP_PICKER_ZOOM = 18;
+export const VENUE_MAP_FOCUS_ZOOM = 15;
+export const VENUE_MAP_PICKER_ZOOM = 16;
 
 export interface VenueCoordinates {
   latitude: number;
