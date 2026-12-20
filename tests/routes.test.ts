@@ -45,7 +45,7 @@ function context(
     settings: fakeSettings(settings),
     request: new Request(url),
     input: {},
-    plugin: { id: "lower-league-manager", version: "0.3.1" },
+    plugin: { id: "lower-league-manager", version: "0.4.0" },
   } as unknown as RouteContext<PluginRouteQuery>;
 }
 
