@@ -346,24 +346,34 @@ export async function loadPublicContext(
 }
 
 export interface StorageIndexSyncRuntime {
-  ensureStorageIndexesSynced(pluginId?: string): Promise<boolean>;
+  ensureStorageIndexesSynced?(pluginId?: string): Promise<boolean>;
+  runScheduledTasks?(): Promise<unknown>;
 }
 
 /**
  * Materialize the plugin's declared storage indexes (including unique
  * indexes) immediately instead of waiting for the next EmDash scheduled
- * maintenance tick. EmDash also calls this automatically before state-changing
- * plugin routes; pass a runtime from `withEmDashRuntime()` or omit it to
- * resolve the host runtime from `emdash/middleware`.
+ * maintenance tick. EmDash 1.8+ exposes `ensureStorageIndexesSynced`; on
+ * EmDash 1.x versions without it this falls back to a scheduled maintenance
+ * run (which also syncs indexes). Pass a runtime from `withEmDashRuntime()` or
+ * omit it to resolve the host runtime from `emdash/middleware`.
  */
 export async function syncLeagueStorageIndexes(
   runtime?: StorageIndexSyncRuntime,
 ): Promise<boolean> {
-  if (runtime) {
-    return runtime.ensureStorageIndexesSynced(PLUGIN_ID);
+  let resolved: StorageIndexSyncRuntime | undefined = runtime;
+  if (!resolved) {
+    const { withEmDashRuntime } = await import("emdash/middleware");
+    resolved = (await withEmDashRuntime(
+      (hostRuntime) => hostRuntime as unknown as StorageIndexSyncRuntime,
+    )) as StorageIndexSyncRuntime;
   }
-  const { withEmDashRuntime } = await import("emdash/middleware");
-  return withEmDashRuntime((resolved) =>
-    resolved.ensureStorageIndexesSynced(PLUGIN_ID),
-  );
+  if (typeof resolved.ensureStorageIndexesSynced === "function") {
+    return resolved.ensureStorageIndexesSynced(PLUGIN_ID);
+  }
+  if (typeof resolved.runScheduledTasks === "function") {
+    await resolved.runScheduledTasks();
+    return true;
+  }
+  return false;
 }

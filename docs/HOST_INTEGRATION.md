@@ -128,7 +128,7 @@ export default {
 crons = ["*/15 * * * *"]
 ```
 
-The plugin ships a helper to sync only this plugin's indexes immediately, for example from a trusted host maintenance endpoint or `withEmDashRuntime()` task:
+The plugin ships a helper to sync only this plugin's indexes immediately, for example from a trusted host maintenance endpoint or `withEmDashRuntime()` task. On EmDash 1.8+ it calls `ensureStorageIndexesSynced(pluginId)`; on EmDash 1.0.x, where indexes are synced during runtime initialization and scheduled maintenance, it falls back to `runScheduledTasks()`:
 
 ```ts
 import { withEmDashRuntime } from "emdash/middleware";

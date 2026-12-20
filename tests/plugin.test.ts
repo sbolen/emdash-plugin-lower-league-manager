@@ -96,6 +96,15 @@ describe("plugin definition", () => {
     });
     expect(ok).toBe(true);
     expect(calls).toEqual([PLUGIN_ID]);
+
+    let scheduledRuns = 0;
+    const fallback = await syncLeagueStorageIndexes({
+      async runScheduledTasks() {
+        scheduledRuns += 1;
+      },
+    });
+    expect(fallback).toBe(true);
+    expect(scheduledRuns).toBe(1);
   });
 });
 
