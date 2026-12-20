@@ -240,6 +240,8 @@ export const exportRoutes: Record<string, PluginRouteDefinition<"none">> = {
           postalCode: v.postal_code,
           country: v.country,
           notes: v.notes,
+          latitude: v.latitude ?? null,
+          longitude: v.longitude ?? null,
         })),
       ),
       exportFilename("venues"),

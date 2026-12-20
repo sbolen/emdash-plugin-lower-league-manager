@@ -1,6 +1,8 @@
 import * as React from "react";
+import { formatCoordinates, readVenueCoordinates } from "../lib/geo";
 import type { VenueDocument } from "../storage/schema";
 import { adminApi } from "./api";
+import { VenueMapPicker } from "./VenueMapPicker";
 import {
   AdminPageHeader,
   ErrorBanner,
@@ -22,6 +24,8 @@ interface VenueFormState {
   postal_code: string;
   country: string;
   notes: string;
+  latitude: string;
+  longitude: string;
 }
 
 function emptyForm(): VenueFormState {
@@ -36,6 +40,8 @@ function emptyForm(): VenueFormState {
     postal_code: "",
     country: "",
     notes: "",
+    latitude: "",
+    longitude: "",
   };
 }
 
@@ -51,6 +57,8 @@ function formFromVenue(venue: VenueDocument): VenueFormState {
     postal_code: venue.postal_code ?? "",
     country: venue.country ?? "",
     notes: venue.notes ?? "",
+    latitude: venue.latitude == null ? "" : String(venue.latitude),
+    longitude: venue.longitude == null ? "" : String(venue.longitude),
   };
 }
 
@@ -210,6 +218,42 @@ export function VenuesPage() {
               onChange={(event) => update("notes", event.target.value)}
             />
           </Field>
+          <VenueMapPicker
+            key={form.id ?? "new"}
+            latitude={form.latitude}
+            longitude={form.longitude}
+            onChange={(latitude, longitude) =>
+              setForm((current) => ({ ...current, latitude, longitude }))
+            }
+          />
+          <Field
+            label="Latitude"
+            htmlFor="venue-latitude"
+            hint="Decimal degrees, -90 to 90."
+          >
+            <input
+              id="venue-latitude"
+              type="text"
+              inputMode="decimal"
+              value={form.latitude}
+              placeholder="39.7817"
+              onChange={(event) => update("latitude", event.target.value)}
+            />
+          </Field>
+          <Field
+            label="Longitude"
+            htmlFor="venue-longitude"
+            hint="Decimal degrees, -180 to 180."
+          >
+            <input
+              id="venue-longitude"
+              type="text"
+              inputMode="decimal"
+              value={form.longitude}
+              placeholder="-89.6501"
+              onChange={(event) => update("longitude", event.target.value)}
+            />
+          </Field>
           <FormActions
             busy={busy}
             editing={form.id !== null}
@@ -255,6 +299,20 @@ export function VenuesPage() {
                       ]
                         .filter(Boolean)
                         .join(", ") || "—"}
+                      {(() => {
+                        const coordinates = readVenueCoordinates(
+                          venue.latitude,
+                          venue.longitude,
+                        );
+                        return coordinates ? (
+                          <div className="llm-admin-hint">
+                            {formatCoordinates(
+                              coordinates.latitude,
+                              coordinates.longitude,
+                            )}
+                          </div>
+                        ) : null;
+                      })()}
                     </td>
                     <td>
                       <div className="llm-admin-cell-actions">

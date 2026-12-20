@@ -11,6 +11,7 @@ import { RostersPage } from "./RostersPage";
 import { SeasonsPage } from "./SeasonsPage";
 import { TeamsPage } from "./TeamsPage";
 import { VenuesPage } from "./VenuesPage";
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./styles.css";
 
 export const pages: PluginAdminExports["pages"] = {

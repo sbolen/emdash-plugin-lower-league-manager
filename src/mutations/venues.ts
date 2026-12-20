@@ -1,4 +1,9 @@
 import { getAll, getById } from "../storage/league-storage";
+import {
+  isValidLatitude,
+  isValidLongitude,
+  parseCoordinateInput,
+} from "../lib/geo";
 import type { VenueDocument } from "../storage/schema";
 import {
   withMutationLock,
@@ -27,6 +32,8 @@ interface VenueInput {
   postal_code: string | null;
   country: string | null;
   notes: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 function parseVenueInput(record: Record<string, unknown>): VenueInput {
@@ -35,6 +42,8 @@ function parseVenueInput(record: Record<string, unknown>): VenueInput {
   const slug = parseSlug(slugValue(record, name), errors);
   const address_line1 = optionalText(record, "address_line1");
   const address_line2 = optionalText(record, "address_line2");
+  const latitudeInput = parseCoordinateInput(record.latitude);
+  const longitudeInput = parseCoordinateInput(record.longitude);
   if (!name) {
     errors.push("Enter a venue name.");
   } else if (name.length > 120) {
@@ -46,6 +55,36 @@ function parseVenueInput(record: Record<string, unknown>): VenueInput {
   ) {
     errors.push("Address lines must be 160 characters or fewer.");
   }
+  if (
+    !latitudeInput.empty &&
+    (!latitudeInput.valid ||
+      latitudeInput.value === null ||
+      !isValidLatitude(latitudeInput.value))
+  ) {
+    errors.push("Latitude must be a number between -90 and 90.");
+  }
+  if (
+    !longitudeInput.empty &&
+    (!longitudeInput.valid ||
+      longitudeInput.value === null ||
+      !isValidLongitude(longitudeInput.value))
+  ) {
+    errors.push("Longitude must be a number between -180 and 180.");
+  }
+  if (
+    (latitudeInput.value === null) !== (longitudeInput.value === null) &&
+    (latitudeInput.valid || latitudeInput.empty) &&
+    (longitudeInput.valid || longitudeInput.empty)
+  ) {
+    errors.push("Enter both latitude and longitude, or leave both blank.");
+  }
+  const hasValidPair =
+    latitudeInput.valid &&
+    longitudeInput.valid &&
+    latitudeInput.value !== null &&
+    longitudeInput.value !== null &&
+    isValidLatitude(latitudeInput.value) &&
+    isValidLongitude(longitudeInput.value);
   throwIfErrors(errors);
   return {
     name,
@@ -57,6 +96,8 @@ function parseVenueInput(record: Record<string, unknown>): VenueInput {
     postal_code: optionalText(record, "postal_code"),
     country: optionalText(record, "country"),
     notes: optionalText(record, "notes"),
+    latitude: hasValidPair ? latitudeInput.value : null,
+    longitude: hasValidPair ? longitudeInput.value : null,
   };
 }
 
@@ -98,6 +139,12 @@ async function updateVenueUnlocked(
   const existing = await getById(ctx.storage.venues, id);
   if (!existing) {
     throw MutationError.notFound("Venue not found.");
+  }
+  if (!Object.prototype.hasOwnProperty.call(record, "latitude")) {
+    record.latitude = existing.latitude ?? "";
+  }
+  if (!Object.prototype.hasOwnProperty.call(record, "longitude")) {
+    record.longitude = existing.longitude ?? "";
   }
   const parsed = parseVenueInput(record);
   const venues = await getAll(ctx.storage.venues);

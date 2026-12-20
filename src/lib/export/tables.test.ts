@@ -218,10 +218,12 @@ describe("CSV table builders", () => {
           postalCode: null,
           country: null,
           notes: "Parking behind the clubhouse",
+          latitude: 39.7817,
+          longitude: -89.6501,
         },
       ]),
     ).toContain(
-      "Riverside Park,riverside-park,,,Springfield,IL,,,Parking behind the clubhouse",
+      "Riverside Park,riverside-park,,,Springfield,IL,,,Parking behind the clubhouse,39.7817,-89.6501",
     );
   });
 });

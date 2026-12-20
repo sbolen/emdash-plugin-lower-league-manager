@@ -2,6 +2,7 @@
 import SeasonCompetitionPicker from "./SeasonCompetitionPicker.astro";
 import SortableTh from "./SortableTh.astro";
 import TableSortScript from "./TableSortScript.astro";
+import VenueMap from "./VenueMap.astro";
 import {
   formatMatchScore,
   type PublicContext,
@@ -106,6 +107,27 @@ const seasonQuery = context.season
         </dd>
       </dl>
     </section>
+
+    {
+      profile.team.venueLatitude !== null &&
+        profile.team.venueLongitude !== null && (
+          <section class="panel" aria-labelledby="home-venue-map-heading">
+            <h2 id="home-venue-map-heading">Home venue map</h2>
+            <VenueMap
+              latitude={profile.team.venueLatitude}
+              longitude={profile.team.venueLongitude}
+              name={profile.team.venueName}
+              address={[
+                profile.team.venueName,
+                profile.team.venueCity,
+                profile.team.venueRegion,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          </section>
+        )
+    }
 
     <section class="stack" aria-labelledby="team-roster-heading">
       <h2 id="team-roster-heading">Squad</h2>

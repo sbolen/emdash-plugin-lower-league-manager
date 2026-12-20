@@ -2,6 +2,7 @@ export { default as LeagueTable } from "./components/LeagueTable.astro";
 export { default as FixturesTable } from "./components/FixturesTable.astro";
 export { default as TeamsDirectory } from "./components/TeamsDirectory.astro";
 export { default as TeamProfile } from "./components/TeamProfile.astro";
+export { default as VenueMap } from "./components/VenueMap.astro";
 export { default as PlayersDirectory } from "./components/PlayersDirectory.astro";
 export { default as PlayerProfile } from "./components/PlayerProfile.astro";
 export { default as PlayerStatsTable } from "./components/PlayerStatsTable.astro";

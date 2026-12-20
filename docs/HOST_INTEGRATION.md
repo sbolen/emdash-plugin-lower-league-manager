@@ -142,6 +142,30 @@ if (!ok) throw new Error("Could not materialize lower-league-manager indexes.");
 
 If a unique index fails to materialize because existing rows contain duplicate slugs, shirt keys, membership keys, or box-score keys, resolve the duplicates in plugin storage and re-run the sync or wait for the next EmDash tick. In local development EmDash's dev bridge invokes scheduled maintenance automatically.
 
+## Home venue maps and CSP
+
+Home venue maps use [MapLibre GL JS](https://maplibre.org/) with
+[OpenFreeMap](https://openfreemap.org/) vector tiles and OpenStreetMap data.
+There is no map API key or server-side network call: the admin Venues page and
+public `TeamProfile` load tiles directly from `https://tiles.openfreemap.org`
+in the browser, and MapLibre displays the required OpenFreeMap/OpenStreetMap
+attribution automatically. Venue coordinates are optional; existing venues
+without coordinates simply omit the map.
+
+Store coordinates on each venue under **Venues** by clicking/dragging the map
+marker or entering latitude/longitude manually. There is no hosted geocoding
+call in the plugin, so paste coordinates from OpenStreetMap or another source
+if you are not picking on the map.
+
+If the host site sets a Content-Security-Policy, allow the map host and
+MapLibre's worker/blob assets as needed, for example:
+
+```text
+connect-src 'self' https://tiles.openfreemap.org;
+img-src 'self' data: blob: https://tiles.openfreemap.org;
+worker-src 'self' blob:;
+```
+
 ## Fresh-host verification
 
 Use this checklist on a disposable fresh EmDash host (or a staging deployment) before cutover:
@@ -159,6 +183,7 @@ Use this checklist on a disposable fresh EmDash host (or a staging deployment) b
      - `/live`, `/live/<match-id>`
    - Confirm missing team/player/match slugs return `404` with a helpful message.
    - Toggle the theme button through System, Light, and Dark; reload and confirm the preference persists and `data-mode` matches the resolved mode.
+   - Open a team profile whose home venue has coordinates and confirm the OpenFreeMap/MapLibre map renders a marker with attribution and an “Open in OpenStreetMap” link; confirm a venue without coordinates hides the map.
    - Check layouts at desktop, 390 px, and 320 px widths.
 4. **Verify plugin data routes**
    - Check JSON responses for `/standings`, `/player-stats`, `/team-stats`, `/fixtures`, and `/live?matchId=<id>`.
@@ -176,6 +201,7 @@ Use this checklist on a disposable fresh EmDash host (or a staging deployment) b
    - Create or edit a fixture/result and confirm standings, stats, and exports update immediately (the read-model cache is invalidated on mutation).
    - In the Live Console, start a match, add and undo events, finish a match, and cancel a live match; confirm public live polling stops for terminal states.
    - On the Players tab, set a nationality and choose/upload a player photo from the media library; verify the public player profile and consent rules.
+   - On the Venues tab, pick/drag a map marker or enter coordinates, save, and confirm the team's public page shows the updated home venue map; verify clearing coordinates hides the map.
    - On the Import tab, upload a small `<dataset>.csv` in dry-run mode and confirm the report; then apply if testing on a disposable host.
    - If MCP tools are enabled and consented in EmDash plugin settings, call the `league_summary` and `standings` tools from an MCP client and confirm `schedule_fixture` creates a scheduled fixture while `record_match_result` rejects live matches.
 7. **Build and deploy check**

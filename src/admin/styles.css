@@ -128,6 +128,32 @@
   grid-column: 1 / -1;
 }
 
+.llm-admin-map-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.llm-admin-field-label {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.llm-admin-map {
+  width: 100%;
+  height: 16rem;
+  border: 1px solid var(--llm-admin-border);
+  border-radius: 0.45rem;
+  overflow: hidden;
+  background: var(--llm-admin-surface);
+}
+
+.llm-admin-map .maplibregl-map {
+  font-family: inherit;
+}
+
 .llm-admin-field label {
   font-size: 0.85rem;
   font-weight: 650;

@@ -165,10 +165,27 @@ describe("public data loaders", () => {
     expect(harbor?.team.crestUrl).toBe(
       "/_emdash/api/media/file/harbor-city.png?v=2026-09-01T12%3A00%3A00.000Z",
     );
+    expect(harbor?.team).toMatchObject({
+      venueName: "Harbor Field",
+      venueLatitude: 39.8017,
+      venueLongitude: -89.643,
+    });
     expect(harbor?.competitions.map((competition) => competition.slug)).toEqual(
       ["4th-division"],
     );
     expect(harbor?.roster.length).toBe(4);
+
+    // Legacy venue documents without coordinates produce null map fields.
+    const venue = await storage.venues.get("2");
+    await storage.venues.put("2", {
+      ...venue!,
+      latitude: undefined,
+      longitude: undefined,
+    });
+    const legacyHarbor = await getPublicTeamBySlug(storage, "harbor-city", 1);
+    expect(legacyHarbor?.team.venueLatitude).toBeNull();
+    expect(legacyHarbor?.team.venueLongitude).toBeNull();
+    await storage.venues.put("2", venue!);
 
     const teams = await listTeamsWithSeasonCompetitions(storage, 1);
     expect(
