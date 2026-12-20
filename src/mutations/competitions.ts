@@ -1,6 +1,11 @@
 import { collectAll, getAll, getById } from "../storage/league-storage";
 import type { CompetitionDocument, CompetitionKind } from "../storage/schema";
-import { allocateId, nowIso, type MutationContext } from "./context";
+import {
+  withMutationLock,
+  allocateId,
+  nowIso,
+  type MutationContext,
+} from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -143,7 +148,7 @@ export async function listCompetitions(
     );
 }
 
-export async function createCompetition(
+async function createCompetitionUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<CompetitionWithTeams> {
@@ -201,7 +206,7 @@ export async function createCompetition(
   return { ...created, team_ids: [...teamIds].sort((a, b) => a - b) };
 }
 
-export async function updateCompetition(
+async function updateCompetitionUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<CompetitionWithTeams> {
@@ -272,7 +277,7 @@ export async function updateCompetition(
   return { ...updated, team_ids: [...teamIds].sort((a, b) => a - b) };
 }
 
-export async function deleteCompetition(
+async function deleteCompetitionUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: number }> {
@@ -319,4 +324,25 @@ export async function deleteCompetition(
   ]);
   await ctx.storage.competitions.delete(String(id));
   return { id };
+}
+
+export async function createCompetition(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<CompetitionWithTeams> {
+  return withMutationLock(ctx, () => createCompetitionUnlocked(ctx, rawInput));
+}
+
+export async function updateCompetition(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<CompetitionWithTeams> {
+  return withMutationLock(ctx, () => updateCompetitionUnlocked(ctx, rawInput));
+}
+
+export async function deleteCompetition(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: number }> {
+  return withMutationLock(ctx, () => deleteCompetitionUnlocked(ctx, rawInput));
 }

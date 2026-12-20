@@ -11,6 +11,7 @@ import {
   updateBoxScore,
   updatePlayer,
   updateRosterEntry,
+  createSeason,
 } from "../src/mutations";
 import { MutationError } from "../src/mutations/errors";
 import { adminRoutes } from "../src/routes/admin-routes";
@@ -96,6 +97,96 @@ describe("remaining admin models", () => {
     expect((await listPlayers(ctx)).some((p) => p.slug === "riley-chen")).toBe(
       true,
     );
+  });
+
+  it("validates player nationality and photo media IDs and preserves them on partial updates", async () => {
+    const created = await createPlayer(
+      ctx,
+      playerInput({
+        slug: "riley-chen",
+        nationality: "England",
+        photo_url: "/riley.png",
+        photo_media_id: "media-riley",
+        photo_consent: true,
+      }),
+    );
+    expect(created.nationality).toBe("GB-ENG");
+    expect(created.photo_media_id).toBe("media-riley");
+
+    await expect(
+      createPlayer(
+        ctx,
+        playerInput({ slug: "bad-nationality", nationality: "Atlantis" }),
+      ),
+    ).rejects.toSatisfy(
+      (e: unknown) =>
+        e instanceof MutationError &&
+        e.code === "VALIDATION_ERROR" &&
+        /nationality/i.test(e.message),
+    );
+
+    // Updating without nationality/photo_media_id keeps existing values.
+    const updated = await updatePlayer(ctx, {
+      id: created.id,
+      first_name: "Riley",
+      last_name: "Chen",
+      slug: "riley-chen",
+      position: "MF",
+      photo_url: "/riley.png",
+      photo_consent: true,
+    });
+    expect(updated.nationality).toBe("GB-ENG");
+    expect(updated.photo_media_id).toBe("media-riley");
+
+    const cleared = await updatePlayer(ctx, {
+      id: created.id,
+      first_name: "Riley",
+      last_name: "Chen",
+      slug: "riley-chen",
+      position: "MF",
+      nationality: "",
+      photo_url: "",
+      photo_media_id: "",
+      photo_consent: false,
+    });
+    expect(cleared.nationality).toBeNull();
+    expect(cleared.photo_media_id).toBeNull();
+  });
+
+  it("serializes concurrent mutations and releases the lock after conflicts", async () => {
+    const seasonInput = (slug: string) => ({
+      name: `Concurrent ${slug}`,
+      slug,
+      start_date: "2028-01-01",
+      end_date: "2028-05-01",
+      is_current: false,
+      points_win: 3,
+      points_draw: 1,
+      points_loss: 0,
+      tiebreakers: ["goal_difference"],
+    });
+    const results = await Promise.allSettled([
+      createSeason(ctx, seasonInput("concurrent-season")),
+      createSeason(ctx, seasonInput("concurrent-season")),
+    ]);
+    const fulfilled = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]).toMatchObject({
+      reason: expect.objectContaining({ code: "CONFLICT" }),
+    });
+    const seasons = await storage.seasons.query({
+      where: { slug: "concurrent-season" },
+    });
+    expect(seasons.items).toHaveLength(1);
+
+    // A failed locked mutation must still release the lock for the next write.
+    const before = await kv.getVersioned<number>("state:cache:read:generation");
+    const next = await createSeason(ctx, seasonInput("after-conflict"));
+    expect(next.slug).toBe("after-conflict");
+    const after = await kv.getVersioned<number>("state:cache:read:generation");
+    expect(after?.value ?? 0).toBeGreaterThan(before?.value ?? 0);
   });
 
   it("cascades player deletion through rosters, stats, and events", async () => {

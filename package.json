@@ -82,5 +82,8 @@
     "astro",
     "football",
     "league"
-  ]
+  ],
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
 }

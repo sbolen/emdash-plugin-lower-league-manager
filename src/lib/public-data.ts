@@ -120,6 +120,7 @@ export interface TeamRoster {
 }
 
 export interface PublicPlayerProfile extends PublicPlayer {
+  nationality: string | null;
   bio: string | null;
   rosters: Array<{
     seasonName: string;
@@ -731,6 +732,7 @@ export async function getPublicPlayerBySlug(
     .map(({ startDate: _startDate, ...row }) => row);
   return {
     ...toPublicPlayer(player),
+    nationality: player.nationality ?? null,
     bio: player.bio,
     rosters,
   };

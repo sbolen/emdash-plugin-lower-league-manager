@@ -2,6 +2,7 @@
 import SortableTh from "./SortableTh.astro";
 import TableSortScript from "./TableSortScript.astro";
 import type { PublicPlayerProfile } from "../../lib/public-data";
+import { getCountryFlag, getCountryName } from "../../lib/countries";
 import { resolvePaths, type PublicPaths } from "../../lib/paths";
 import { formatShirtNumber } from "../../lib/validation";
 
@@ -44,6 +45,21 @@ const paths = resolvePaths(pathOverrides);
         <dl class="detail-list">
           <dt>Position</dt>
           <dd>{profile.position ?? "Not listed"}</dd>
+          <dt>Nationality</dt>
+          <dd>
+            {
+              profile.nationality ? (
+                <>
+                  {getCountryName(profile.nationality)}{" "}
+                  <span aria-hidden="true">
+                    {getCountryFlag(profile.nationality)}
+                  </span>
+                </>
+              ) : (
+                "Not listed"
+              )
+            }
+          </dd>
           <dt>Bio</dt>
           <dd>{profile.bio ?? "No biography has been added yet."}</dd>
         </dl>

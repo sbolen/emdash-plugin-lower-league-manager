@@ -26,6 +26,14 @@ export function createFakeKV(): FakeKV {
       values.set(key, { value, revision });
       return { applied: true, revision };
     },
+    async compareAndDelete(key, expectedRevision) {
+      const current = values.get(key);
+      if (!current || current.revision !== expectedRevision) {
+        return { applied: false };
+      }
+      values.delete(key);
+      return { applied: true };
+    },
   };
 }
 

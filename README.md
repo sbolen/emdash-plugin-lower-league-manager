@@ -10,8 +10,10 @@ keeps the public display layer accessible and mobile-friendly.
 
 **Status:** Phase 1 foundation and read-only display are implemented, along with
 the Phase 2 admin models: seasons, competitions, venues, teams, players,
-rosters, fixtures, and box scores. Live matchday controls are implemented; MCP tools remain
-planned for later phases (see [Roadmap](#roadmap)).
+rosters, fixtures, and box scores. Live matchday controls, player nationality
+and media-library photo selection, an admin CSV importer, read-model caching,
+concurrency hardening, and private MCP tools are implemented (see
+[Roadmap](#roadmap)).
 
 ## What is included
 
@@ -39,8 +41,13 @@ planned for later phases (see [Roadmap](#roadmap)).
   - `LiveMatchesList`
 - Read-only public JSON, CSV, calendar, and live snapshot routes.
 - A streaming, idempotent migration importer for existing Lower League Manager
-  CSV bundles or D1 databases, with validation reports (see
+  CSV bundles or D1 databases, with validation reports, plus an admin Import
+  page for dry-run or applied CSV uploads (see
   [`docs/MIGRATION.md`](./docs/MIGRATION.md)).
+- Private MCP tools for league summaries, standings, fixtures, player stats,
+  live matches, player listings, fixture scheduling, and result recording.
+- Versioned read-model caching for public routes and a KV lease lock that
+  serializes multi-document mutations.
 - A packaged starter theme Astro integration with injected pages and legacy URL
   parity wrappers (see [`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md)).
 - Theme-side server page loaders so host Astro routes stay thin.
@@ -256,40 +263,46 @@ All routes are mounted at `/_emdash/api/plugins/lower-league-manager/<route>`.
 Public routes return plain JSON/text (not EmDash's `{ success, data }`
 envelope) so their shapes match Lower League Manager's public API.
 
-| Route                                   | Access                  | Response                                      |
-| --------------------------------------- | ----------------------- | --------------------------------------------- |
-| `standings?season=&competition=`        | Public GET              | JSON: season, competition, scoring, standings |
-| `player-stats?season=&competition=`     | Public GET              | JSON: player season aggregates                |
-| `team-stats?season=&competition=`       | Public GET              | JSON: team standings and completed results    |
-| `fixtures?season=&team=&opponent=`      | Public GET              | JSON: season, filters, matches                |
-| `csv/standings?season=&competition=`    | Public GET              | CSV download with UTF-8 BOM                   |
-| `csv/fixtures?season=&team=&opponent=`  | Public GET              | CSV download                                  |
-| `csv/player-stats?season=&competition=` | Public GET              | CSV download                                  |
-| `csv/team-stats?season=&competition=`   | Public GET              | CSV download                                  |
-| `ics/fixtures?season=&team=&opponent=`  | Public GET              | iCalendar feed (`text/calendar`)              |
-| `live?matchId=`                         | Public GET              | Live/completed snapshot JSON (`no-store`)     |
-| `status`                                | Private, `plugins:read` | Plugin version and resolved settings          |
+| Route                                   | Access                       | Response                                      |
+| --------------------------------------- | ---------------------------- | --------------------------------------------- |
+| `standings?season=&competition=`        | Public GET                   | JSON: season, competition, scoring, standings |
+| `player-stats?season=&competition=`     | Public GET                   | JSON: player season aggregates                |
+| `team-stats?season=&competition=`       | Public GET                   | JSON: team standings and completed results    |
+| `fixtures?season=&team=&opponent=`      | Public GET                   | JSON: season, filters, matches                |
+| `csv/standings?season=&competition=`    | Public GET                   | CSV download with UTF-8 BOM                   |
+| `csv/fixtures?season=&team=&opponent=`  | Public GET                   | CSV download                                  |
+| `csv/player-stats?season=&competition=` | Public GET                   | CSV download                                  |
+| `csv/team-stats?season=&competition=`   | Public GET                   | CSV download                                  |
+| `ics/fixtures?season=&team=&opponent=`  | Public GET                   | iCalendar feed (`text/calendar`)              |
+| `live?matchId=`                         | Public GET                   | Live/completed snapshot JSON (`no-store`)     |
+| `status`                                | Private, `plugins:read`      | Plugin version and resolved settings          |
+| `mcp/<tool>`                            | Private POST, `plugins:read` | Validated JSON responses for MCP tool routes  |
 
 Public JSON/CSV/calendar routes set `Cache-Control: public, max-age=60`
 (`ics/fixtures` uses `max-age=300`; `live` uses `no-store`). Missing season,
-competition, or match data returns `404`.
+competition, or match data returns `404`. Successful public read-model
+responses are also cached in plugin KV for 60 seconds (300 seconds for the
+calendar feed). Every mutation through the plugin's mutation layer bumps a KV
+generation counter, so admin, MCP, live-console, and importer writes invalidate
+cached responses immediately; `live` snapshots are never cached.
 
 ## Admin management
 
 Once the plugin is registered and an EmDash administrator is signed in, the
 plugin appears in the admin sidebar with these pages:
 
-| Page         | Path                                                       | Manages                                                         |
-| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------- |
-| Seasons      | `/_emdash/admin/plugins/lower-league-manager/seasons`      | Season names, dates, scoring, tiebreakers, current season       |
-| Competitions | `/_emdash/admin/plugins/lower-league-manager/competitions` | Divisions/cups/friendlies and team memberships                  |
-| Venues       | `/_emdash/admin/plugins/lower-league-manager/venues`       | Grounds and addresses                                           |
-| Teams        | `/_emdash/admin/plugins/lower-league-manager/teams`        | Team names, short names, home venues, crest URL/media reference |
-| Fixtures     | `/_emdash/admin/plugins/lower-league-manager/fixtures`     | Fixtures, states, and final scores                              |
-| Players      | `/_emdash/admin/plugins/lower-league-manager/players`      | Profiles, positions, photo consent, active status               |
-| Rosters      | `/_emdash/admin/plugins/lower-league-manager/rosters`      | Season squads and shirt numbers                                 |
-| Box Scores   | `/_emdash/admin/plugins/lower-league-manager/box-scores`   | Per-match player statistics for completed fixtures              |
-| Live Console | `/_emdash/admin/plugins/lower-league-manager/live`         | Start matches, add/undo live events, finish/cancel              |
+| Page         | Path                                                       | Manages                                                                                       |
+| ------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Seasons      | `/_emdash/admin/plugins/lower-league-manager/seasons`      | Season names, dates, scoring, tiebreakers, current season                                     |
+| Competitions | `/_emdash/admin/plugins/lower-league-manager/competitions` | Divisions/cups/friendlies and team memberships                                                |
+| Venues       | `/_emdash/admin/plugins/lower-league-manager/venues`       | Grounds and addresses                                                                         |
+| Teams        | `/_emdash/admin/plugins/lower-league-manager/teams`        | Team names, short names, home venues, crest URL/media reference                               |
+| Fixtures     | `/_emdash/admin/plugins/lower-league-manager/fixtures`     | Fixtures, states, and final scores                                                            |
+| Players      | `/_emdash/admin/plugins/lower-league-manager/players`      | Profiles, positions, nationality, photo URL/media picker/upload, photo consent, active status |
+| Rosters      | `/_emdash/admin/plugins/lower-league-manager/rosters`      | Season squads and shirt numbers                                                               |
+| Box Scores   | `/_emdash/admin/plugins/lower-league-manager/box-scores`   | Per-match player statistics for completed fixtures                                            |
+| Live Console | `/_emdash/admin/plugins/lower-league-manager/live`         | Start matches, add/undo live events, finish/cancel                                            |
+| Import       | `/_emdash/admin/plugins/lower-league-manager/import`       | Dry-run or apply CSV bundle imports                                                           |
 
 Creating or editing a completed result immediately updates the plugin's public
 standings, stats, CSV exports, and calendar feed because all aggregates remain
@@ -306,17 +319,50 @@ generated plugin settings form remains under EmDash's Admin-only
 
 The mutation layer in `src/mutations/` is also covered by unit tests directly.
 It allocates numeric IDs through an atomic KV counter seeded from existing IDs,
-enforces unique slugs/names and cross-field rules, and performs explicit
-cascades because EmDash plugin storage has no foreign keys or transactions.
-Crest selection currently accepts an EmDash media URL/media ID field; a media
-library picker can be layered onto the team form later.
+enforces unique slugs/names and cross-field rules, performs explicit cascades
+because EmDash plugin storage has no foreign keys or multi-document
+transactions, and serializes state-changing operations through a KV lease lock
+(`withMutationLock`) so cascades, season current-flag changes, roster checks,
+live events, score updates, and imports cannot interleave. The lock is released
+in `finally`, expires automatically if a Worker is evicted, and bumps the
+read-cache generation counter after writes.
+
+Team crests and player photos can be uploaded to the EmDash media library or
+selected from its image list; custom URL/media-ID fields remain available.
+Player nationalities use ISO 3166-1 alpha-2 codes plus the four UK home nations
+(`GB-ENG`, `GB-SCT`, `GB-WLS`, `GB-NIR`) and accept country names on CSV import
+or mutation input.
 
 Admin pages currently use plain React controls with plugin-scoped styles, so
 they do not require a specific Kumo version in the host site.
 
+## MCP tools
+
+The plugin registers private JSON POST routes and MCP tool definitions through
+`definePlugin({ mcp: { tools } })`. MCP tools are disabled until enabled and
+consented for the plugin in EmDash's plugin settings, and each tool call
+requires the caller's session to have `plugins:read` (Editor or Admin). Inputs
+are validated with strict Zod schemas both by the MCP server and by each route.
+
+| Tool                  | Purpose                                                                |
+| --------------------- | ---------------------------------------------------------------------- |
+| `league_summary`      | Seasons, current competition, teams, active player count, live matches |
+| `standings`           | Standings for optional `season` and `competition` slugs                |
+| `fixtures`            | Fixtures/results with optional `season`, `team`, `opponent` filters    |
+| `player_stats`        | Player season aggregates for optional season/competition slugs         |
+| `live_matches`        | Currently live matches with scores and timestamps                      |
+| `list_players`        | Player profiles with nationality, active status, consent-gated photo   |
+| `schedule_fixture`    | Create a scheduled fixture in an existing competition                  |
+| `record_match_result` | Record a completed score for a non-live fixture (marked destructive)   |
+
+There are deliberately no delete tools. Mutating tools go through the same
+mutation layer (and lock) as the admin UI, and `record_match_result` refuses to
+overwrite a match that is currently live.
+
 ## Admin polish and readiness
 
-- The Teams page includes an EmDash media-library picker for image assets, with URL/media-ID fields still available for custom values.
+- The Teams page and Players page include EmDash media-library pickers for image assets, with URL/media-ID fields still available for custom values.
+- The Import page uploads a named CSV bundle, runs a dry-run validation by default, can upload crests to the media library, and displays dataset counts and row-level issues.
 - The Export page downloads CSV datasets (standings, fixtures, player stats, team stats, rosters, players, teams, venues) through CSRF-protected private routes.
 - Box-score entry filters player choices by the selected team's roster when rosters exist.
 - Fixtures show live-state warnings and link directly to the Live Console.
@@ -338,15 +384,19 @@ materialize schema defaults.
 
 ## Permissions and security
 
-- The plugin declares only EmDash's `media:read` capability (for the admin crest
-  media picker) and no allowed hosts; it does not use `content:*`, `users:*`, or
-  `network:*` capabilities.
+- The plugin declares only EmDash's `media:read` and `media:write` capabilities
+  (for admin media selection, uploads, and importer crest uploads) and no
+  allowed hosts; it does not use `content:*`, `users:*`, or `network:*`
+  capabilities.
 - Public read routes are explicitly marked `public: true`; they are read-only.
-- `status` and all admin management routes are private and require
-  `plugins:read`, so EmDash Editors and Admins can manage league data while
-  lower roles are denied. The generated settings form remains Admin-only under
-  EmDash's `plugins:manage`. Private plugin routes without an explicit
-  permission otherwise default to `plugins:manage`.
+- `status`, all admin management routes, and all MCP tool routes are private
+  and require `plugins:read`, so EmDash Editors and Admins can manage league
+  data while lower roles are denied. The generated settings form and MCP tool
+  enablement/consent remain Admin-only under EmDash's `plugins:manage`. Private
+  plugin routes without an explicit permission otherwise default to
+  `plugins:manage`.
+- MCP inputs are validated with strict Zod schemas; the only mutation tools are
+  fixture scheduling and result recording, with no delete operations exposed.
 - Public components escape data through Astro, and CSV exports use RFC 4180
   quoting plus formula-injection protection.
 - Player privacy rules are preserved: only active players appear publicly, and
@@ -384,12 +434,21 @@ Storage notes:
 - Partial rules such as "only one current season" cannot be expressed as
   EmDash unique indexes; mutation code must enforce them.
 - EmDash plugin storage has no foreign keys or cascade deletes and conditional
-  writes are atomic per document, not across collections. Future admin
-  mutations should perform explicit cascades/cleanup and avoid assuming
-  multi-document transactions.
-- EmDash provisions declared indexes on its scheduled plugin-storage sync tick.
-  Until then queries work, but unique-index enforcement depends on the host
-  having synced indexes.
+  writes are atomic per document, not across collections. Mutation code performs
+  explicit cascades/cleanup and wraps state-changing operations in a KV lease
+  lock (`withMutationLock`) so a multi-document sequence is not interleaved by
+  another request. The lease has a 15-second expiry to recover from evicted
+  Workers; it is not a database transaction, so backups are still recommended
+  before large destructive operations.
+- EmDash provisions declared indexes (including unique indexes) automatically:
+  before state-changing plugin routes, and on its scheduled maintenance tick.
+  Until indexes are materialized, state-changing plugin routes can return
+  `503 STORAGE_INDEXES_NOT_READY`; unique-index creation also fails if existing
+  data has duplicates, which must be resolved first. Hosts should ensure the
+  EmDash scheduled task runner is active and can call
+  `syncLeagueStorageIndexes()` from `emdash-plugin-lower-league-manager/server`
+  to force an immediate sync. See the scheduled sync section in
+  [`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md).
 - Crests are intended to use EmDash media URLs stored as `crest_url` (with
   `crest_media_id` and `crest_updated_at`). The ported crest validators enforce
   PNG/JPEG/WebP, 1 MB, and 2048 px limits when admin uploads are added.
@@ -408,9 +467,13 @@ import { createCsvDirectorySource } from "emdash-plugin-lower-league-manager/mig
 import { createD1LegacySource } from "emdash-plugin-lower-league-manager/migration";
 ```
 
-Run with `dryRun: true` first and inspect the validation report. See
-[`docs/MIGRATION.md`](./docs/MIGRATION.md) for the dataset/column reference,
-D1 source, crest upload callback, field rules, and verification checklist.
+Run with `dryRun: true` first and inspect the validation report. Hosts that
+prefer not to call the importer from code can use the admin **Import** page to
+upload CSV files named after their datasets (for example `seasons.csv`,
+`teams.csv`, `players.csv`), validate with a dry run, then apply; crests upload
+to the EmDash media library. See [`docs/MIGRATION.md`](./docs/MIGRATION.md) for
+the dataset/column reference, admin upload limits, D1 source, crest upload
+callback, field rules, and verification checklist.
 
 ## Local development
 
@@ -429,16 +492,15 @@ Seed the sample fictional league into a local EmDash host by calling
 
 ## Roadmap
 
-1. **Phase 2 — Admin management:** complete for core models; future polish
-   includes an EmDash media picker for crests, admin CSV exports, and optional
-   MCP tools.
+1. **Phase 2 — Admin management:** complete for core models, including media
+   pickers for team crests and player photos, player nationality, admin CSV
+   exports, admin CSV imports, and optional MCP tools.
 2. **Phase 3 — Live matchday:** admin live console is implemented (start, add
    event, undo, finish/cancel). Browser/mobile accessibility verification and
    live polling completion checks pass on desktop, 390 px, and 320 px viewports
    in a fresh host.
-3. **Follow-ups:** automated importer execution from the admin UI or a host
-   CLI, cached aggregate read models if league sizes require them, and theme
-   widgets/embedded display blocks if desired.
+3. **Follow-ups:** optional theme widgets/embedded display blocks and additional
+   MCP write tools if a host needs them.
 
 ## License
 

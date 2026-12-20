@@ -84,8 +84,12 @@ export interface PlayerDocument {
   display_name: string | null;
   slug: string;
   position: PlayerPosition | null;
+  /** ISO 3166-1 alpha-2 code or UK home-nation code (GB-ENG, GB-SCT, GB-WLS, GB-NIR). */
+  nationality?: string | null;
   /** Photo URL is only exposed publicly when photo_consent is 1. */
   photo_url: string | null;
+  /** EmDash media library item for the player photo, when selected/uploaded. */
+  photo_media_id?: string | null;
   photo_consent: 0 | 1;
   bio: string | null;
   is_active: 0 | 1;

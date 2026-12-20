@@ -1,6 +1,11 @@
 import { collectAll, getAll, getById } from "../storage/league-storage";
 import type { SeasonDocument } from "../storage/schema";
-import { allocateId, nowIso, type MutationContext } from "./context";
+import {
+  withMutationLock,
+  allocateId,
+  nowIso,
+  type MutationContext,
+} from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -100,7 +105,7 @@ async function clearOtherCurrentSeasons(
   }
 }
 
-export async function createSeason(
+async function createSeasonUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<SeasonDocument> {
@@ -128,7 +133,7 @@ export async function createSeason(
   return season;
 }
 
-export async function updateSeason(
+async function updateSeasonUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<SeasonDocument> {
@@ -160,7 +165,7 @@ export async function updateSeason(
   return updated;
 }
 
-export async function deleteSeason(
+async function deleteSeasonUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: number }> {
@@ -218,4 +223,25 @@ export async function deleteSeason(
   ]);
   await ctx.storage.seasons.delete(String(id));
   return { id };
+}
+
+export async function createSeason(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<SeasonDocument> {
+  return withMutationLock(ctx, () => createSeasonUnlocked(ctx, rawInput));
+}
+
+export async function updateSeason(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<SeasonDocument> {
+  return withMutationLock(ctx, () => updateSeasonUnlocked(ctx, rawInput));
+}
+
+export async function deleteSeason(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: number }> {
+  return withMutationLock(ctx, () => deleteSeasonUnlocked(ctx, rawInput));
 }

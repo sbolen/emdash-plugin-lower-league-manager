@@ -6,6 +6,7 @@ import {
   MAX_CREST_DIMENSION,
   type CrestMimeType,
 } from "../lib/crests";
+import { isValidCountryCode, resolveCountryCode } from "../lib/countries";
 import {
   DEFAULT_TIEBREAKERS,
   isAllowedPhotoUrl,
@@ -745,7 +746,26 @@ async function mapPlayer(
     0,
     ctx,
   );
+  let nationality: string | null = hasColumn(row, "nationality")
+    ? null
+    : (existing?.nationality ?? null);
+  const nationalityRaw = optionalText(row.nationality);
+  if (nationalityRaw) {
+    const code = resolveCountryCode(nationalityRaw);
+    if (isValidCountryCode(code)) {
+      nationality = code;
+    } else {
+      ctx.addWarning(
+        "INVALID_NATIONALITY",
+        `Nationality "${nationalityRaw}" is not recognized; cleared.`,
+        "nationality",
+      );
+    }
+  }
   let photo_url = optionalText(row.photo_url);
+  const photo_media_id = hasColumn(row, "photo_media_id")
+    ? optionalText(row.photo_media_id)
+    : (existing?.photo_media_id ?? null);
   if (photo_url && photo_consent !== 1) {
     ctx.addWarning(
       "PHOTO_CONSENT_MISSING",
@@ -775,7 +795,9 @@ async function mapPlayer(
     display_name,
     slug,
     position: positionRaw ? (positionRaw as PlayerDocument["position"]) : null,
+    nationality,
     photo_url,
+    photo_media_id,
     photo_consent,
     bio,
     is_active,

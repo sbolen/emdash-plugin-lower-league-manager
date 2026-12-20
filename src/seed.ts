@@ -160,6 +160,7 @@ export async function seedSampleLeague(storage: LeagueStorage): Promise<void> {
     isActive?: 0 | 1;
     photoUrl?: string | null;
     photoConsent?: 0 | 1;
+    nationality?: string | null;
   }> = [
     {
       id: 1,
@@ -192,6 +193,7 @@ export async function seedSampleLeague(storage: LeagueStorage): Promise<void> {
       bio: "Homegrown midfielder and set-piece taker.",
       photoUrl: "/photos/sam-rivera.png",
       photoConsent: 1,
+      nationality: "US",
     },
     {
       id: 4,
@@ -234,6 +236,7 @@ export async function seedSampleLeague(storage: LeagueStorage): Promise<void> {
       bio: "Creative midfielder for Harbor City.",
       photoUrl: "/photos/owen-patel.png",
       photoConsent: 0,
+      nationality: "GB-ENG",
     },
     {
       id: 8,
@@ -275,7 +278,9 @@ export async function seedSampleLeague(storage: LeagueStorage): Promise<void> {
     display_name: null,
     slug: row.slug,
     position: row.position,
+    nationality: row.nationality ?? null,
     photo_url: row.photoUrl ?? null,
+    photo_media_id: null,
     photo_consent: row.photoConsent ?? 0,
     bio: row.bio,
     is_active: row.isActive ?? 1,

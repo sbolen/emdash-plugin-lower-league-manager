@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { SettingsAccess } from "emdash";
 import type { RouteContext } from "emdash";
 import type { PluginResponse, PluginRouteQuery } from "emdash/plugin";
+import { bumpReadCacheVersion } from "../src/lib/read-cache";
 import { publicRoutes } from "../src/routes/public-routes";
 import { seedSampleLeague } from "../src/seed";
 import type { LeagueStorage } from "../src/storage/league-storage";
 import { createMemoryLeagueStorage } from "./helpers/memory-storage";
+import { createFakeKV, type FakeKV } from "./helpers/fake-kv";
 
 function fakeSettings(values: Record<string, unknown> = {}): SettingsAccess {
   return {
@@ -35,9 +37,11 @@ function context(
   storage: LeagueStorage,
   url: string,
   settings: Record<string, unknown> = {},
+  kv?: FakeKV,
 ): RouteContext<PluginRouteQuery> {
   return {
     storage: storage as unknown as RouteContext["storage"],
+    kv: kv as unknown as RouteContext["kv"],
     settings: fakeSettings(settings),
     request: new Request(url),
     input: {},
@@ -50,12 +54,13 @@ async function callRoute(
   storage: LeagueStorage,
   url: string,
   settings: Record<string, unknown> = {},
+  kv?: FakeKV,
 ) {
   const route = publicRoutes[name as keyof typeof publicRoutes];
   const handler = route.handler as unknown as (
     ctx: RouteContext<PluginRouteQuery>,
   ) => Promise<unknown>;
-  return handler(context(storage, url, settings));
+  return handler(context(storage, url, settings, kv));
 }
 
 function jsonBody(response: unknown): Record<string, unknown> {
@@ -274,6 +279,49 @@ describe("public plugin routes", () => {
       },
     );
     expect((response as PluginResponse).status).toBe(200);
+  });
+
+  it("caches successful public read models and invalidates them via the version counter", async () => {
+    const kv = createFakeKV();
+    const standingsUrl =
+      "https://example.test/_emdash/api/plugins/lower-league-manager/standings";
+    const first = jsonBody(
+      await callRoute("standings", storage, standingsUrl, {}, kv),
+    );
+    expect((first.standings as Array<{ teamName: string }>)[0]?.teamName).toBe(
+      "Riverside Athletic",
+    );
+
+    const team = await storage.teams.get("1");
+    await storage.teams.put("1", { ...team!, name: "Riverside Renamed" });
+    const cached = jsonBody(
+      await callRoute("standings", storage, standingsUrl, {}, kv),
+    );
+    expect((cached.standings as Array<{ teamName: string }>)[0]?.teamName).toBe(
+      "Riverside Athletic",
+    );
+
+    await bumpReadCacheVersion(kv);
+    const refreshed = jsonBody(
+      await callRoute("standings", storage, standingsUrl, {}, kv),
+    );
+    expect(
+      (refreshed.standings as Array<{ teamName: string }>)[0]?.teamName,
+    ).toBe("Riverside Renamed");
+
+    // Live snapshots must never be served from the read-model cache.
+    const liveUrl =
+      "https://example.test/_emdash/api/plugins/lower-league-manager/live?matchId=4";
+    const liveBefore = jsonBody(
+      await callRoute("live", storage, liveUrl, {}, kv),
+    );
+    expect(liveBefore.homeScore).toBe(1);
+    const live = await storage.live_matches.get("4");
+    await storage.live_matches.put("4", { ...live!, home_score: 2 });
+    const liveAfter = jsonBody(
+      await callRoute("live", storage, liveUrl, {}, kv),
+    );
+    expect(liveAfter.homeScore).toBe(2);
   });
 
   it("returns settings from the private status route", async () => {

@@ -216,6 +216,62 @@ describe("admin routes", () => {
     });
   });
 
+  it("runs CSV imports in dry-run and apply modes through the admin route", async () => {
+    const encoder = new TextEncoder();
+    const seasonsCsv = [
+      "id,name,slug,start_date,end_date,is_current,points_win,points_draw,points_loss,tiebreakers",
+      '4,Imported Season,imported-season,2026-08-15,2026-11-30,0,3,1,0,"[""goal_difference"",""goals_scored""]"',
+    ].join("\n");
+    const entries = [
+      {
+        name: "files",
+        kind: "file",
+        filename: "seasons.csv",
+        bytes: encoder.encode(seasonsCsv),
+      },
+    ];
+    const dryRun = (await callAdmin("admin/import/run", storage, kv, {
+      entries: [...entries, { name: "dry_run", kind: "text", value: "true" }],
+    })) as {
+      report: {
+        ok: boolean;
+        dryRun: boolean;
+        totals: { imported: number };
+      };
+      formatted: string;
+    };
+    expect(dryRun.report).toMatchObject({
+      ok: true,
+      dryRun: true,
+      totals: { imported: 1 },
+    });
+    expect(dryRun.formatted).toContain("dry run");
+    expect(await storage.seasons.get("4")).toBeNull();
+
+    const applied = (await callAdmin("admin/import/run", storage, kv, {
+      entries: [...entries, { name: "dry_run", kind: "text", value: "false" }],
+    })) as { report: { ok: boolean; dryRun: boolean } };
+    expect(applied.report).toMatchObject({ ok: true, dryRun: false });
+    expect(await storage.seasons.get("4")).toMatchObject({
+      name: "Imported Season",
+      slug: "imported-season",
+    });
+
+    const unknown = (await callAdmin("admin/import/run", storage, kv, {
+      entries: [
+        {
+          name: "files",
+          kind: "file",
+          filename: "mystery.csv",
+          bytes: encoder.encode("id,name\n1,Test\n"),
+        },
+      ],
+    })) as { ok: false; error: { code: string; message: string } };
+    expect(unknown.ok).toBe(false);
+    expect(unknown.error.code).toBe("VALIDATION_ERROR");
+    expect(unknown.error.message).toMatch(/Unknown import file/i);
+  });
+
   it("lists teams and venues", async () => {
     const teams = (await callAdmin("admin/teams/list", storage, kv)) as {
       teams: Array<{ name: string }>;

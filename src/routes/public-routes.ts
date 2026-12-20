@@ -22,6 +22,7 @@ import {
   resolvePublicContext,
   resolveSeasonBySlug,
 } from "../lib/public-data";
+import { readThroughCache } from "../lib/read-cache";
 import { parsePositiveInteger } from "../lib/validation";
 import { PLUGIN_ID, PLUGIN_VERSION } from "../storage/schema";
 import {
@@ -316,14 +317,29 @@ async function handleLive(ctx: PublicContext): Promise<PluginResponse> {
 function publicGetRoute(
   handler: (ctx: PublicContext) => Promise<PluginResponse>,
   cacheControl = PUBLIC_CACHE,
+  options: { cacheTtlMs?: number; cacheable?: boolean } = {},
 ): PluginRouteDefinition<"none"> {
+  const cacheable = options.cacheable ?? true;
+  const cacheTtlMs = options.cacheTtlMs ?? 60_000;
   return definePluginRoute({
     methods: ["GET"],
     public: true,
     request: { body: "none" },
     response: "raw",
     cacheControl,
-    handler,
+    handler: async (ctx) => {
+      if (!cacheable) {
+        return handler(ctx);
+      }
+      const url = new URL(ctx.request.url);
+      return readThroughCache(
+        ctx.kv,
+        `public:${url.pathname}${url.search}`,
+        cacheTtlMs,
+        () => handler(ctx),
+        (response) => (response as PluginResponse).status === 200,
+      );
+    },
   });
 }
 
@@ -349,9 +365,11 @@ export const publicRoutes: Record<
   "csv/fixtures": publicGetRoute(handleFixturesCsv),
   "csv/player-stats": publicGetRoute(handlePlayerStatsCsv),
   "csv/team-stats": publicGetRoute(handleTeamStatsCsv),
-  "ics/fixtures": publicGetRoute(handleFixturesIcs, "public, max-age=300"),
+  "ics/fixtures": publicGetRoute(handleFixturesIcs, "public, max-age=300", {
+    cacheTtlMs: 300_000,
+  }),
   branding: publicGetRoute(handleBranding, PUBLIC_CACHE),
-  live: publicGetRoute(handleLive, LIVE_CACHE),
+  live: publicGetRoute(handleLive, LIVE_CACHE, { cacheable: false }),
   status: definePluginRoute({
     methods: ["GET"],
     permission: "plugins:read",

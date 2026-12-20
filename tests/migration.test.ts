@@ -192,7 +192,9 @@ function sampleCsvSource(
         "display_name",
         "slug",
         "position",
+        "nationality",
         "photo_url",
+        "photo_media_id",
         "photo_consent",
         "bio",
         "is_active",
@@ -207,7 +209,9 @@ function sampleCsvSource(
           "Sam Rivera",
           "sam-rivera",
           "MF",
+          "England",
           "/photos/sam.png",
+          "media-player-10",
           1,
           "Set-piece taker",
           1,
@@ -221,7 +225,9 @@ function sampleCsvSource(
           null,
           "owen-patel",
           "FW",
+          "US",
           "/photos/owen.png",
+          null,
           0,
           null,
           0,
@@ -450,11 +456,17 @@ describe("legacy league importer", () => {
       crest_url: "/_emdash/api/media/file/crest-7.png",
       crest_updated_at: UPDATED_TIME,
     });
-    expect((await storage.players.get("11"))?.photo_url).toBeNull();
-    expect((await storage.players.get("11"))?.is_active).toBe(0);
+    expect(await storage.players.get("11")).toMatchObject({
+      photo_url: null,
+      photo_media_id: null,
+      is_active: 0,
+      nationality: "US",
+    });
     expect(await storage.players.get("10")).toMatchObject({
       photo_url: "/photos/sam.png",
+      photo_media_id: "media-player-10",
       photo_consent: 1,
+      nationality: "GB-ENG",
     });
     expect(await storage.squad_members.get("4:7:10")).toMatchObject({
       shirt_number: "00",
@@ -615,8 +627,16 @@ describe("legacy league importer", () => {
         ],
       ),
       players: csv(
-        ["id", "first_name", "last_name", "slug", "photo_url", "photo_consent"],
-        [[1, "Sam", "Rivera", "sam-rivera", "ftp://bad", 1]],
+        [
+          "id",
+          "first_name",
+          "last_name",
+          "slug",
+          "nationality",
+          "photo_url",
+          "photo_consent",
+        ],
+        [[1, "Sam", "Rivera", "sam-rivera", "Atlantis", "ftp://bad", 1]],
       ),
       competitions: csv(
         ["id", "season_id", "name", "slug", "kind"],
@@ -686,6 +706,16 @@ describe("legacy league importer", () => {
     expect(await storage.seasons.get("3")).toMatchObject({ is_current: 0 });
     expect(await storage.seasons.get("4")).toBeNull();
     expect((await storage.players.get("1"))?.photo_url).toBeNull();
+    expect((await storage.players.get("1"))?.nationality).toBeNull();
+    expect(report.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          level: "warning",
+          code: "INVALID_NATIONALITY",
+          recordId: "1",
+        }),
+      ]),
+    );
     expect(await storage.teams.get("2")).toBeNull();
     expect(await storage.matches.get("1")).toBeNull();
     expect(await storage.matches.get("2")).toBeNull();

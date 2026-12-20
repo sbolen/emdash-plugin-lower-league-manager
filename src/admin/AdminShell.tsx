@@ -4,6 +4,7 @@ import { BrandingPage } from "./BrandingPage";
 import { CompetitionsPage } from "./CompetitionsPage";
 import { ExportPage } from "./ExportPage";
 import { FixturesPage } from "./FixturesPage";
+import { ImportPage } from "./ImportPage";
 import { LiveConsolePage } from "./LiveConsolePage";
 import { PlayersPage } from "./PlayersPage";
 import { RostersPage } from "./RostersPage";
@@ -23,6 +24,7 @@ const TABS = [
   { key: "live", label: "Live Console", Component: LiveConsolePage },
   { key: "league", label: "League Crest", Component: BrandingPage },
   { key: "export", label: "Export", Component: ExportPage },
+  { key: "import", label: "Import", Component: ImportPage },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];

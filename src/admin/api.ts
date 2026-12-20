@@ -10,6 +10,7 @@ import type {
   VenueDocument,
 } from "../storage/schema";
 import type { CompetitionWithTeams } from "../mutations/competitions";
+import type { MigrationReport } from "../importer/types";
 
 const BASE = "/_emdash/api/plugins/lower-league-manager/admin";
 
@@ -142,7 +143,27 @@ export const adminApi = {
             };
           }
         | AdminErrorEnvelope
-      >(response, "The crest upload failed.");
+      >(response, "The image upload failed.");
+      if (isAdminErrorEnvelope(payload)) {
+        throw new Error(payload.error.message);
+      }
+      return payload;
+    },
+  },
+  import: {
+    run: async (files: File[], dryRun: boolean) => {
+      const form = new FormData();
+      form.append("dry_run", dryRun ? "true" : "false");
+      for (const file of files) {
+        form.append("files", file, file.name);
+      }
+      const response = await apiFetch(`${BASE}/import/run`, {
+        method: "POST",
+        body: form,
+      });
+      const payload = await parseApiResponse<
+        { report: MigrationReport; formatted: string } | AdminErrorEnvelope
+      >(response, "The import could not be completed.");
       if (isAdminErrorEnvelope(payload)) {
         throw new Error(payload.error.message);
       }

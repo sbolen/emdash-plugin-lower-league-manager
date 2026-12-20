@@ -15,7 +15,14 @@ import {
   MAX_CREST_BYTES,
   MAX_CREST_DIMENSION,
 } from "../lib/crests";
+import { invalidateReadCache } from "../lib/read-cache";
 import { isAllowedPhotoUrl } from "../lib/validation";
+import {
+  createCsvSource,
+  formatMigrationReport,
+  importLegacyLeague,
+} from "../importer";
+import { MIGRATION_DATASETS, type MigrationDataset } from "../importer/types";
 import { readPluginSettings } from "../settings";
 import {
   MutationError,
@@ -57,6 +64,7 @@ import {
   getLiveConsoleState,
   startLiveMatch,
   undoLiveEvent,
+  withMutationLock,
   type MutationContext,
 } from "../mutations";
 
@@ -260,26 +268,24 @@ export const adminRoutes: Record<
           );
         }
         if (file.bytes.byteLength > MAX_CREST_BYTES) {
-          throw MutationError.validation(
-            "Crest image must be 1 MB or smaller.",
-          );
+          throw MutationError.validation("Image must be 1 MB or smaller.");
         }
         const mimeType = detectCrestMimeType(file.bytes);
         if (!mimeType) {
           throw MutationError.validation(
-            "Crest must be a PNG, JPEG, or WebP image.",
+            "Image must be a PNG, JPEG, or WebP file.",
           );
         }
         const dimensions = detectCrestDimensions(file.bytes, mimeType);
         if (!dimensions) {
-          throw MutationError.validation("Could not read the crest image.");
+          throw MutationError.validation("Could not read the image.");
         }
         if (
           dimensions.width > MAX_CREST_DIMENSION ||
           dimensions.height > MAX_CREST_DIMENSION
         ) {
           throw MutationError.validation(
-            "Crest image must be 2048 pixels or smaller on each side.",
+            "Image must be 2048 pixels or smaller on each side.",
           );
         }
         if (!ctx.media?.upload) {
@@ -332,6 +338,7 @@ export const adminRoutes: Record<
       ctx.settings.set("leagueCrestUrl", url),
       ctx.settings.set("leagueCrestMediaId", mediaId),
     ]);
+    await invalidateReadCache(ctx.kv);
     const settings = await readPluginSettings(ctx.settings);
     return {
       branding: {
@@ -339,6 +346,99 @@ export const adminRoutes: Record<
         leagueCrestMediaId: settings.leagueCrestMediaId,
       },
     };
+  }),
+
+  "admin/import/run": definePluginRoute({
+    methods: ["POST"],
+    permission: ADMIN_ROUTE_PERMISSION,
+    request: { body: "form-data", maxBytes: 8 * 1024 * 1024 },
+    handler: (ctx) =>
+      runMutation(async () => {
+        const input = ctx.input as {
+          entries?: Array<{
+            name: string;
+            kind: "text" | "file";
+            value?: string;
+            filename?: string;
+            bytes?: Uint8Array;
+          }>;
+        };
+        const files = new Map<MigrationDataset, Uint8Array>();
+        let dryRun = false;
+        for (const entry of input.entries ?? []) {
+          if (entry.kind === "text") {
+            if (entry.name === "dry_run") {
+              dryRun = ["1", "true", "on", "yes"].includes(
+                (entry.value ?? "").trim().toLowerCase(),
+              );
+            }
+            continue;
+          }
+          if (!entry.bytes) continue;
+          const filename = entry.filename ?? `${entry.name}.csv`;
+          const lowerFilename = filename.toLowerCase();
+          const base = lowerFilename.endsWith(".csv")
+            ? lowerFilename.slice(0, -4)
+            : "";
+          const dataset = (
+            base && MIGRATION_DATASETS.includes(base as MigrationDataset)
+              ? base
+              : MIGRATION_DATASETS.includes(entry.name as MigrationDataset)
+                ? entry.name
+                : null
+          ) as MigrationDataset | null;
+          if (!dataset) {
+            throw MutationError.validation(
+              `Unknown import file "${filename}". Name each file after its dataset (for example seasons.csv).`,
+            );
+          }
+          if (files.has(dataset)) {
+            throw MutationError.validation(
+              `Duplicate upload for dataset "${dataset}".`,
+            );
+          }
+          files.set(dataset, entry.bytes);
+        }
+        if (files.size === 0) {
+          throw MutationError.validation(
+            "Choose at least one CSV file named after its dataset (for example seasons.csv).",
+          );
+        }
+        const source = createCsvSource(
+          Object.fromEntries(files.entries()) as Record<
+            MigrationDataset,
+            Uint8Array
+          >,
+        );
+        const upload = ctx.media?.upload?.bind(ctx.media);
+        const mutation = mutationContext(ctx);
+        const report = await withMutationLock(mutation, () =>
+          importLegacyLeague(mutation.storage, source, {
+            dryRun,
+            uploadCrest: upload
+              ? async (crest) => {
+                  const extension =
+                    crest.mimeType === "image/png"
+                      ? "png"
+                      : crest.mimeType === "image/webp"
+                        ? "webp"
+                        : "jpg";
+                  const buffer = crest.bytes.buffer.slice(
+                    crest.bytes.byteOffset,
+                    crest.bytes.byteOffset + crest.bytes.byteLength,
+                  ) as ArrayBuffer;
+                  const uploaded = await upload(
+                    `team-${crest.teamId}-crest.${extension}`,
+                    crest.mimeType,
+                    buffer,
+                  );
+                  return { mediaId: uploaded.mediaId, url: uploaded.url };
+                }
+              : undefined,
+          }),
+        );
+        return { report, formatted: formatMigrationReport(report) };
+      }),
   }),
 
   "admin/media/list": adminGetRoute(async (ctx) => {
