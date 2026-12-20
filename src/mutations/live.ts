@@ -10,7 +10,12 @@ import {
   getMatchLiveSnapshot,
   type LiveMatchSnapshot,
 } from "../lib/public-data";
-import { allocateId, nowIso, type MutationContext } from "./context";
+import {
+  withMutationLock,
+  allocateId,
+  nowIso,
+  type MutationContext,
+} from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -124,7 +129,7 @@ export async function getLiveConsoleState(
   return snapshot;
 }
 
-export async function startLiveMatch(
+async function startLiveMatchUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<LiveMatchDocument> {
@@ -147,7 +152,7 @@ export async function startLiveMatch(
   return live;
 }
 
-export async function addLiveEvent(
+async function addLiveEventUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{
@@ -305,7 +310,7 @@ export async function addLiveEvent(
   };
 }
 
-export async function undoLiveEvent(
+async function undoLiveEventUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{
@@ -371,7 +376,7 @@ export async function undoLiveEvent(
   };
 }
 
-export async function finishLiveMatch(
+async function finishLiveMatchUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<MatchDocument> {
@@ -391,7 +396,7 @@ export async function finishLiveMatch(
   return completed;
 }
 
-export async function cancelLiveMatch(
+async function cancelLiveMatchUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: number }> {
@@ -420,4 +425,47 @@ export async function cancelLiveMatch(
     updated_at: nowIso(ctx),
   });
   return { id: matchId };
+}
+
+export async function startLiveMatch(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<LiveMatchDocument> {
+  return withMutationLock(ctx, () => startLiveMatchUnlocked(ctx, rawInput));
+}
+
+export async function addLiveEvent(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{
+  event: MatchEventDocument;
+  events: MatchEventDocument[];
+  live: LiveMatchDocument;
+}> {
+  return withMutationLock(ctx, () => addLiveEventUnlocked(ctx, rawInput));
+}
+
+export async function undoLiveEvent(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{
+  id: number;
+  removed_event_ids: number[];
+  live: LiveMatchDocument;
+}> {
+  return withMutationLock(ctx, () => undoLiveEventUnlocked(ctx, rawInput));
+}
+
+export async function finishLiveMatch(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<MatchDocument> {
+  return withMutationLock(ctx, () => finishLiveMatchUnlocked(ctx, rawInput));
+}
+
+export async function cancelLiveMatch(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: number }> {
+  return withMutationLock(ctx, () => cancelLiveMatchUnlocked(ctx, rawInput));
 }

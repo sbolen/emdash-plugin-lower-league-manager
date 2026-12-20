@@ -140,8 +140,10 @@ describe("public data loaders", () => {
 
     const withConsent = await getPublicPlayerBySlug(storage, "sam-rivera");
     expect(withConsent?.photoUrl).toBe("/photos/sam-rivera.png");
+    expect(withConsent?.nationality).toBe("US");
     const withoutConsent = await getPublicPlayerBySlug(storage, "owen-patel");
     expect(withoutConsent?.photoUrl).toBeNull();
+    expect(withoutConsent?.nationality).toBe("GB-ENG");
     expect(await getPublicPlayerBySlug(storage, "ethan-brooks")).toBeNull();
   });
 

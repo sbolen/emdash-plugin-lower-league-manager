@@ -40,18 +40,29 @@ The importer is streaming and idempotent:
 - Existing destination documents that are not present in the source are left untouched; the importer never deletes destination data.
 - `dryRun` stages records in memory so references between imported datasets still validate, but writes nothing to storage and never calls `uploadCrest`.
 
+## Admin CSV import
+
+Hosts that do not want to run importer code can use the plugin's **Import** admin tab. It posts `multipart/form-data` to the private `admin/import/run` route with:
+
+- One or more file parts named after their dataset (`seasons.csv`, `players.csv`, `team_crests.csv`, and so on; the part field name may be `files` or the dataset name).
+- `dry_run=true` (default in the UI) to validate without writing data or uploading crests, or `dry_run=false` to apply the import.
+
+Limits: each file part must be 1 MB or smaller (and no larger than the EmDash plugin route multipart limit) and the total upload is capped at 8 MB. The route returns `{ report, formatted }`, where `report` is the same `MigrationReport` shape as the programmatic importer and `formatted` is `formatMigrationReport(report)`. Crest rows are uploaded to the EmDash media library as `team-<id>-crest.<png|jpg|webp>` when the host provides `ctx.media.upload`; otherwise they are skipped with `CREST_UPLOAD_SKIPPED`. Import runs take the same mutation lock as admin edits so they cannot interleave with other writes.
+
+The admin Import page is under `/_emdash/admin/plugins/lower-league-manager/import` and requires `plugins:read` (Editor or Admin). It lists dataset counts and row-level validation issues, and is safe to re-run against an unchanged bundle.
+
 ## Sources
 
 ### Full-fidelity CSV bundle
 
-Pass a directory containing `<dataset>.csv` files to `createCsvDirectorySource`, or explicit paths to `createCsvFileSource({ seasons: "./seasons.csv", ... })`. Headers must match the source table column names (case-insensitive, trimmed). Extra columns such as `nationality` are currently ignored.
+Pass a directory containing `<dataset>.csv` files to `createCsvDirectorySource`, or explicit paths to `createCsvFileSource({ seasons: "./seasons.csv", ... })`. Headers must match the source table column names (case-insensitive, trimmed). Extra unknown columns are ignored.
 
 The dataset filenames and source columns are:
 
 - `seasons.csv`: `id,name,slug,start_date,end_date,is_current,points_win,points_draw,points_loss,tiebreakers,created_at,updated_at`
 - `venues.csv`: `id,name,slug,address_line1,address_line2,city,region,postal_code,country,notes,created_at,updated_at`
 - `teams.csv`: `id,name,slug,short_name,home_venue_id,notes,created_at,updated_at`
-- `players.csv`: `id,first_name,last_name,display_name,slug,position,photo_url,photo_consent,bio,is_active,created_at,updated_at`
+- `players.csv`: `id,first_name,last_name,display_name,slug,position,nationality,photo_url,photo_media_id,photo_consent,bio,is_active,created_at,updated_at`
 - `competitions.csv`: `id,season_id,name,slug,kind,description,display_order,created_at,updated_at`
 - `competition_teams.csv`: `competition_id,team_id,created_at`
 - `squad_members.csv`: `season_id,team_id,player_id,shirt_number,created_at,updated_at`
@@ -101,7 +112,8 @@ The importer always processes datasets reference-first, regardless of file order
 - Store slug values exactly as exported for public URLs; invalid slugs are rejected rather than rewritten.
 - Map status `cancelled` to `cancelled` (displayed as "Canceled") and keep completed scores only for completed matches. Non-completed rows with scores import with scores cleared and a `SCORES_DROPPED` warning.
 - Convert `team_crests` blobs by uploading images to the EmDash media library, then store `crest_media_id`, `crest_url`, and `crest_updated_at` on the team document. Without an `uploadCrest` callback, crest rows are skipped with a `CREST_UPLOAD_SKIPPED` warning. Existing crests are preserved by re-imports when the source team table has no crest columns.
-- Preserve `photo_consent`: a player photo URL is cleared with a `PHOTO_CONSENT_MISSING` warning unless consent is explicitly confirmed.
+- Preserve `nationality` codes (accepts country names too; unrecognized values are cleared with an `INVALID_NATIONALITY` warning).
+- Preserve `photo_consent`: a player photo URL is cleared with a `PHOTO_CONSENT_MISSING` warning unless consent is explicitly confirmed. Optional `photo_media_id` values are preserved.
 - Keep `match_events.related_player_id` as the assist provider for goals; clear it with an `ASSIST_CLEARED` warning on non-scoring events and clear player references when deleting players during migration.
 - Missing or invalid URLs on optional photo/crest fields are cleared with warnings; malformed required fields, duplicate slugs/names/shirt numbers, and missing references are reported as errors and that row is skipped.
 - Invalid rows are skipped without aborting the stream; dependent rows will report their own missing references. Header errors are reported once per dataset.

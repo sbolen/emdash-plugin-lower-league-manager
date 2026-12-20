@@ -1,6 +1,8 @@
 import * as React from "react";
+import { COUNTRIES, countryFlag, getCountryName } from "../lib/countries";
 import type { PlayerDocument } from "../storage/schema";
 import { adminApi } from "./api";
+import { CrestUpload } from "./CrestUpload";
 import {
   AdminPageHeader,
   ErrorBanner,
@@ -18,7 +20,9 @@ interface PlayerForm {
   display_name: string;
   slug: string;
   position: string;
+  nationality: string;
   photo_url: string;
+  photo_media_id: string;
   photo_consent: boolean;
   bio: string;
   is_active: boolean;
@@ -31,7 +35,9 @@ const emptyForm = (): PlayerForm => ({
   display_name: "",
   slug: "",
   position: "",
+  nationality: "",
   photo_url: "",
+  photo_media_id: "",
   photo_consent: false,
   bio: "",
   is_active: true,
@@ -44,19 +50,30 @@ const formFrom = (p: PlayerDocument): PlayerForm => ({
   display_name: p.display_name ?? "",
   slug: p.slug,
   position: p.position ?? "",
+  nationality: p.nationality ?? "",
   photo_url: p.photo_url ?? "",
+  photo_media_id: p.photo_media_id ?? "",
   photo_consent: p.photo_consent === 1,
   bio: p.bio ?? "",
   is_active: p.is_active === 1,
 });
 
 export function PlayersPage() {
-  const load = React.useCallback(() => adminApi.players.list(), []);
+  const load = React.useCallback(async () => {
+    const [players, media] = await Promise.all([
+      adminApi.players.list(),
+      adminApi.media.list(),
+    ]);
+    return { players: players.players, media: media.media };
+  }, []);
   const { data, loading, error, reload, setError } = useAdminResource(load);
   const [form, setForm] = React.useState<PlayerForm>(emptyForm);
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const players = data?.players ?? [];
+  const media = (data?.media ?? []).filter((item) =>
+    item.mimeType.startsWith("image/"),
+  );
   const update = <K extends keyof PlayerForm>(k: K, v: PlayerForm[K]) =>
     setForm((c) => ({ ...c, [k]: v }));
 
@@ -164,7 +181,80 @@ export function PlayersPage() {
               <option value="FW">FW</option>
             </select>
           </Field>
-          <Field label="Photo URL" htmlFor="player-photo" wide>
+          <Field label="Nationality" htmlFor="player-nationality">
+            <select
+              id="player-nationality"
+              value={form.nationality}
+              onChange={(e) => update("nationality", e.target.value)}
+            >
+              <option value="">Not listed</option>
+              {COUNTRIES.map((country) => (
+                <option key={country.code} value={country.code}>
+                  {countryFlag(country.code)} {country.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <CrestUpload
+            label="Upload player photo"
+            onUploaded={(uploaded) => {
+              setForm((current) => ({
+                ...current,
+                photo_media_id: uploaded.id,
+                photo_url: uploaded.url,
+              }));
+              setNotice(
+                "Photo uploaded — confirm photo consent and save the player.",
+              );
+            }}
+          />
+          {form.photo_url ? (
+            <div className="llm-admin-field llm-admin-field-wide">
+              <img
+                className="llm-admin-crest"
+                src={form.photo_url}
+                alt="Player photo preview"
+                style={{ width: 64, height: 64, objectFit: "cover" }}
+              />
+            </div>
+          ) : null}
+          <Field
+            label="Choose photo from media library"
+            htmlFor="player-photo-picker"
+            hint="Selecting an image fills the photo URL and media ID below."
+          >
+            <select
+              id="player-photo-picker"
+              value={form.photo_media_id}
+              onChange={(event) => {
+                const item = media.find(
+                  (entry) => entry.id === event.target.value,
+                );
+                setForm((current) => ({
+                  ...current,
+                  photo_media_id: item?.id ?? "",
+                  photo_url: item?.url ?? "",
+                }));
+              }}
+            >
+              <option value="">Custom URL / no media item</option>
+              {media.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.filename}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
+            label="Photo URL"
+            htmlFor="player-photo"
+            hint={`Photos are only shown publicly when consent is confirmed.${
+              form.photo_media_id
+                ? ` Selected media: ${form.photo_media_id}`
+                : ""
+            }`}
+            wide
+          >
             <input
               id="player-photo"
               type="text"
@@ -237,7 +327,18 @@ export function PlayersPage() {
                       </strong>
                     </td>
                     <td>{p.slug}</td>
-                    <td>{p.position ?? "—"}</td>
+                    <td>
+                      {p.position ?? "—"}
+                      {p.nationality ? (
+                        <span className="llm-admin-muted">
+                          {" "}
+                          · {getCountryName(p.nationality)}{" "}
+                          <span aria-hidden="true">
+                            {countryFlag(p.nationality)}
+                          </span>
+                        </span>
+                      ) : null}
+                    </td>
                     <td>{p.is_active === 1 ? "Active" : "Inactive"}</td>
                     <td>
                       {p.photo_url

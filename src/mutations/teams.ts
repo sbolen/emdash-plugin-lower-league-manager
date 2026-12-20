@@ -1,7 +1,12 @@
 import { collectAll, getAll, getById } from "../storage/league-storage";
 import type { TeamDocument } from "../storage/schema";
 import { isAllowedPhotoUrl } from "../lib/validation";
-import { allocateId, nowIso, type MutationContext } from "./context";
+import {
+  withMutationLock,
+  allocateId,
+  nowIso,
+  type MutationContext,
+} from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -77,7 +82,7 @@ async function assertVenueExists(
   }
 }
 
-export async function createTeam(
+async function createTeamUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<TeamDocument> {
@@ -102,7 +107,7 @@ export async function createTeam(
   return team;
 }
 
-export async function updateTeam(
+async function updateTeamUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<TeamDocument> {
@@ -137,7 +142,7 @@ export async function updateTeam(
   return updated;
 }
 
-export async function deleteTeam(
+async function deleteTeamUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: number }> {
@@ -179,4 +184,25 @@ export async function deleteTeam(
   ]);
   await ctx.storage.teams.delete(String(id));
   return { id };
+}
+
+export async function createTeam(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<TeamDocument> {
+  return withMutationLock(ctx, () => createTeamUnlocked(ctx, rawInput));
+}
+
+export async function updateTeam(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<TeamDocument> {
+  return withMutationLock(ctx, () => updateTeamUnlocked(ctx, rawInput));
+}
+
+export async function deleteTeam(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: number }> {
+  return withMutationLock(ctx, () => deleteTeamUnlocked(ctx, rawInput));
 }

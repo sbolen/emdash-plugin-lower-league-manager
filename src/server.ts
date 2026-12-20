@@ -344,3 +344,26 @@ export async function loadPublicContext(
   const context = await resolvePublicContext(resolvedStorage, url, settings);
   return { context };
 }
+
+export interface StorageIndexSyncRuntime {
+  ensureStorageIndexesSynced(pluginId?: string): Promise<boolean>;
+}
+
+/**
+ * Materialize the plugin's declared storage indexes (including unique
+ * indexes) immediately instead of waiting for the next EmDash scheduled
+ * maintenance tick. EmDash also calls this automatically before state-changing
+ * plugin routes; pass a runtime from `withEmDashRuntime()` or omit it to
+ * resolve the host runtime from `emdash/middleware`.
+ */
+export async function syncLeagueStorageIndexes(
+  runtime?: StorageIndexSyncRuntime,
+): Promise<boolean> {
+  if (runtime) {
+    return runtime.ensureStorageIndexesSynced(PLUGIN_ID);
+  }
+  const { withEmDashRuntime } = await import("emdash/middleware");
+  return withEmDashRuntime((resolved) =>
+    resolved.ensureStorageIndexesSynced(PLUGIN_ID),
+  );
+}

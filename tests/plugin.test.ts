@@ -6,6 +6,7 @@ import {
   PLUGIN_VERSION,
   STORAGE_COLLECTIONS,
 } from "../src";
+import { syncLeagueStorageIndexes } from "../src/server";
 import { readPluginSettings, resolvePluginSettings } from "../src/settings";
 
 describe("plugin definition", () => {
@@ -41,6 +42,31 @@ describe("plugin definition", () => {
     expect(plugin.hooks).toEqual({});
   });
 
+  it("declares private JSON POST routes for each MCP tool", () => {
+    const plugin = createPlugin();
+    const toolNames = Object.keys(plugin.mcp?.tools ?? {});
+    expect(toolNames).toEqual([
+      "league_summary",
+      "standings",
+      "fixtures",
+      "player_stats",
+      "live_matches",
+      "list_players",
+      "schedule_fixture",
+      "record_match_result",
+    ]);
+    for (const tool of Object.values(plugin.mcp?.tools ?? {})) {
+      const route = plugin.routes[tool.route];
+      expect(route).toBeDefined();
+      expect(route.public).toBeUndefined();
+      expect(route.methods).toEqual(["POST"]);
+      expect(route.request?.body).toBe("json");
+      expect(route.permission).toBe("plugins:read");
+      expect(tool.description.length).toBeGreaterThan(10);
+    }
+    expect(plugin.mcp?.tools.record_match_result?.destructive).toBe(true);
+  });
+
   it("declares unique indexes for the constraints storage can express", () => {
     expect(STORAGE_COLLECTIONS.seasons.uniqueIndexes).toContain("slug");
     expect(STORAGE_COLLECTIONS.teams.uniqueIndexes).toContain("slug");
@@ -59,6 +85,17 @@ describe("plugin definition", () => {
     expect(STORAGE_COLLECTIONS.player_match_stats.uniqueIndexes).toContainEqual(
       ["match_id", "player_id"],
     );
+  });
+  it("can trigger storage index sync for the plugin through a host runtime", async () => {
+    const calls: Array<string | undefined> = [];
+    const ok = await syncLeagueStorageIndexes({
+      async ensureStorageIndexesSynced(pluginId?: string) {
+        calls.push(pluginId);
+        return true;
+      },
+    });
+    expect(ok).toBe(true);
+    expect(calls).toEqual([PLUGIN_ID]);
   });
 });
 

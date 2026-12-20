@@ -102,6 +102,46 @@ The plugin stylesheet supports the standard EmDash/host theme conventions:
 
 The host theme is responsible for persisting the user's System/Light/Dark preference and setting `data-mode` on the document root before paint. The packaged starter layout implements this with `localStorage` key `llm-theme` and a `data-theme-toggle` button, matching the standalone Lower League Manager app.
 
+## Scheduled storage-index sync
+
+EmDash materializes the plugin's declared storage indexes (including unique indexes) on `_plugin_storage` and records them in `_plugin_indexes`. It runs that sync automatically:
+
+- Before any state-changing (`POST`/`PUT`/`PATCH`/`DELETE`) plugin route, returning `503 STORAGE_INDEXES_NOT_READY` if the index sync cannot complete (for example, existing duplicate values block a unique index).
+- On EmDash's scheduled maintenance tick (cron tasks, scheduled publishing, cleanup, and index sync).
+
+On Node/Bun hosts, EmDash's built-in timer scheduler drives scheduled maintenance automatically. On Cloudflare Workers there are no long-lived timers, so wire the Worker's `scheduled()` handler to EmDash's scheduled task runner and add a Cron Trigger. Merge this with the generated Astro fetch handler (or call `runScheduledTasks()` from your existing scheduled handler):
+
+```ts
+// Cloudflare Worker entrypoint (merged with the Astro adapter fetch handler)
+import { runScheduledTasks } from "emdash/middleware";
+
+export default {
+  async scheduled(_controller, _env, ctx) {
+    ctx.waitUntil(runScheduledTasks());
+  },
+};
+```
+
+```toml
+# wrangler.toml / wrangler.jsonc equivalent
+[triggers]
+crons = ["*/15 * * * *"]
+```
+
+The plugin ships a helper to sync only this plugin's indexes immediately, for example from a trusted host maintenance endpoint or `withEmDashRuntime()` task:
+
+```ts
+import { withEmDashRuntime } from "emdash/middleware";
+import { syncLeagueStorageIndexes } from "emdash-plugin-lower-league-manager/server";
+
+const ok = await withEmDashRuntime((runtime) =>
+  syncLeagueStorageIndexes(runtime),
+);
+if (!ok) throw new Error("Could not materialize lower-league-manager indexes.");
+```
+
+If a unique index fails to materialize because existing rows contain duplicate slugs, shirt keys, membership keys, or box-score keys, resolve the duplicates in plugin storage and re-run the sync or wait for the next EmDash tick. In local development EmDash's dev bridge invokes scheduled maintenance automatically.
+
 ## Fresh-host verification
 
 Use this checklist on a disposable fresh EmDash host (or a staging deployment) before cutover:
@@ -111,7 +151,7 @@ Use this checklist on a disposable fresh EmDash host (or a staging deployment) b
    - Ensure D1/R2 bindings are configured for the chosen adapter, apply EmDash migrations, and run `npm run dev`.
 2. **Populate data**
    - For a disposable evaluation host, seed the sample league with the example `api/seed-league` route.
-   - For real data, run the migration importer from [`docs/MIGRATION.md`](./MIGRATION.md) with `dryRun: true`, review the validation report, then apply and re-run to confirm all rows report `unchanged`.
+   - For real data, run the migration importer from [`docs/MIGRATION.md`](./MIGRATION.md) with `dryRun: true`, review the validation report, then apply and re-run to confirm all rows report `unchanged`. Alternatively, use the admin Import tab to upload `<dataset>.csv` files with dry run enabled first.
 3. **Verify starter pages**
    - Confirm all pages return `200` and render navigation, sorted tables, filters, and links with the expected `base` prefix:
      - `/table`, `/fixtures`, `/teams`, `/teams/<slug>`
@@ -123,7 +163,8 @@ Use this checklist on a disposable fresh EmDash host (or a staging deployment) b
 4. **Verify plugin data routes**
    - Check JSON responses for `/standings`, `/player-stats`, `/team-stats`, `/fixtures`, and `/live?matchId=<id>`.
    - Check CSV downloads and the fixture ICS feed (`/_emdash/api/plugins/lower-league-manager/ics/fixtures`) with expected cache headers.
-   - Confirm inactive players are hidden and player photos only render when consent is confirmed.
+   - Confirm inactive players are hidden and player photos only render when consent is confirmed. Check a player with a nationality shows its name and flag on the profile page.
+   - Confirm the first state-changing admin call succeeds after EmDash materializes plugin storage indexes (no persistent `STORAGE_INDEXES_NOT_READY` response). If it does not, run `syncLeagueStorageIndexes()` or trigger the host scheduled task and check for duplicate unique keys.
 5. **Verify legacy URL parity**
    - Request `/api/public/standings`, `/api/public/standings.csv`, `/api/public/fixtures`, `/api/public/fixtures.csv`, `/api/public/player-stats`, `/api/public/player-stats.csv`, `/api/public/team-stats`, and `/api/public/team-stats.csv`; each should redirect with its query string intact and return the same data as the plugin route.
    - Request `/api/public/matches/<id>/live`; it should redirect to the no-store live route and return the match snapshot.
@@ -132,8 +173,11 @@ Use this checklist on a disposable fresh EmDash host (or a staging deployment) b
    - Request an unknown `/api/public/unknown` path; confirm `404`.
 6. **Verify admin workflows**
    - Open the plugin admin page and confirm every tab loads without console errors.
-   - Create or edit a fixture/result and confirm standings, stats, and exports update immediately.
+   - Create or edit a fixture/result and confirm standings, stats, and exports update immediately (the read-model cache is invalidated on mutation).
    - In the Live Console, start a match, add and undo events, finish a match, and cancel a live match; confirm public live polling stops for terminal states.
+   - On the Players tab, set a nationality and choose/upload a player photo from the media library; verify the public player profile and consent rules.
+   - On the Import tab, upload a small `<dataset>.csv` in dry-run mode and confirm the report; then apply if testing on a disposable host.
+   - If MCP tools are enabled and consented in EmDash plugin settings, call the `league_summary` and `standings` tools from an MCP client and confirm `schedule_fixture` creates a scheduled fixture while `record_match_result` rejects live matches.
 7. **Build and deploy check**
    - Run the host typecheck/build command (`npm run typecheck`, `npm run build`) and deploy to a staging environment.
    - Re-run the route, redirect, cache-header, and admin checks against the staging URL before pointing production DNS at the new site.

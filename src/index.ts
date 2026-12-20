@@ -5,6 +5,7 @@ import {
 } from "emdash";
 import { adminRoutes } from "./routes/admin-routes";
 import { exportRoutes } from "./routes/export-routes";
+import { mcpRoutes, mcpTools } from "./routes/mcp-routes";
 import { publicRoutes } from "./routes/public-routes";
 import { SETTINGS_SCHEMA } from "./settings";
 import {
@@ -52,7 +53,13 @@ export function createPlugin(
     capabilities: ["media:read", "media:write"],
     allowedHosts: [],
     storage: STORAGE_COLLECTIONS,
-    routes: { ...publicRoutes, ...adminRoutes, ...exportRoutes },
+    routes: {
+      ...publicRoutes,
+      ...adminRoutes,
+      ...exportRoutes,
+      ...mcpRoutes,
+    },
+    mcp: { tools: mcpTools },
     admin: {
       entry: "emdash-plugin-lower-league-manager/admin",
       pages: [

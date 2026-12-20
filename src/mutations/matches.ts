@@ -1,6 +1,11 @@
 import { collectAll, getAll, getById } from "../storage/league-storage";
 import type { MatchDocument, MatchStatus } from "../storage/schema";
-import { allocateId, nowIso, type MutationContext } from "./context";
+import {
+  withMutationLock,
+  allocateId,
+  nowIso,
+  type MutationContext,
+} from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -147,7 +152,7 @@ export async function listMatches(
   );
 }
 
-export async function createMatch(
+async function createMatchUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<MatchDocument> {
@@ -175,7 +180,7 @@ export async function createMatch(
   return match;
 }
 
-export async function updateMatch(
+async function updateMatchUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<MatchDocument> {
@@ -211,7 +216,7 @@ export async function updateMatch(
   return updated;
 }
 
-export async function deleteMatch(
+async function deleteMatchUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: number }> {
@@ -237,4 +242,25 @@ export async function deleteMatch(
   ]);
   await ctx.storage.matches.delete(String(id));
   return { id };
+}
+
+export async function createMatch(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<MatchDocument> {
+  return withMutationLock(ctx, () => createMatchUnlocked(ctx, rawInput));
+}
+
+export async function updateMatch(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<MatchDocument> {
+  return withMutationLock(ctx, () => updateMatchUnlocked(ctx, rawInput));
+}
+
+export async function deleteMatch(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: number }> {
+  return withMutationLock(ctx, () => deleteMatchUnlocked(ctx, rawInput));
 }

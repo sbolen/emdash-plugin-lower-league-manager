@@ -1,6 +1,6 @@
 import { getAll, getById } from "../storage/league-storage";
 import type { PlayerMatchStatDocument } from "../storage/schema";
-import { nowIso, type MutationContext } from "./context";
+import { withMutationLock, nowIso, type MutationContext } from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -101,7 +101,7 @@ export async function listBoxScores(
   );
 }
 
-export async function createBoxScore(
+async function createBoxScoreUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<PlayerMatchStatDocument> {
@@ -123,7 +123,7 @@ export async function createBoxScore(
   return score;
 }
 
-export async function updateBoxScore(
+async function updateBoxScoreUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<PlayerMatchStatDocument> {
@@ -141,7 +141,7 @@ export async function updateBoxScore(
   return updated;
 }
 
-export async function deleteBoxScore(
+async function deleteBoxScoreUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: string }> {
@@ -155,4 +155,25 @@ export async function deleteBoxScore(
     throw MutationError.notFound("Box score not found.");
   await ctx.storage.player_match_stats.delete(id);
   return { id };
+}
+
+export async function createBoxScore(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<PlayerMatchStatDocument> {
+  return withMutationLock(ctx, () => createBoxScoreUnlocked(ctx, rawInput));
+}
+
+export async function updateBoxScore(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<PlayerMatchStatDocument> {
+  return withMutationLock(ctx, () => updateBoxScoreUnlocked(ctx, rawInput));
+}
+
+export async function deleteBoxScore(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: string }> {
+  return withMutationLock(ctx, () => deleteBoxScoreUnlocked(ctx, rawInput));
 }

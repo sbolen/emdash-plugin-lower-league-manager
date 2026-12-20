@@ -5,7 +5,7 @@ import {
   parseShirtNumber,
   shirtNumberSortValue,
 } from "../lib/validation";
-import { nowIso, type MutationContext } from "./context";
+import { withMutationLock, nowIso, type MutationContext } from "./context";
 import { MutationError } from "./errors";
 import { asRecord, positiveIntegerValue, throwIfErrors } from "./input";
 
@@ -105,7 +105,7 @@ export async function listRosterEntries(
   );
 }
 
-export async function createRosterEntry(
+async function createRosterEntryUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<SquadMemberDocument> {
@@ -128,7 +128,7 @@ export async function createRosterEntry(
   return entry;
 }
 
-export async function updateRosterEntry(
+async function updateRosterEntryUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<SquadMemberDocument> {
@@ -147,7 +147,7 @@ export async function updateRosterEntry(
   return updated;
 }
 
-export async function deleteRosterEntry(
+async function deleteRosterEntryUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: string }> {
@@ -166,4 +166,25 @@ export async function listRosterEntriesForSeason(
   return collectAll(ctx.storage.squad_members, {
     where: { season_id: seasonId },
   });
+}
+
+export async function createRosterEntry(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<SquadMemberDocument> {
+  return withMutationLock(ctx, () => createRosterEntryUnlocked(ctx, rawInput));
+}
+
+export async function updateRosterEntry(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<SquadMemberDocument> {
+  return withMutationLock(ctx, () => updateRosterEntryUnlocked(ctx, rawInput));
+}
+
+export async function deleteRosterEntry(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: string }> {
+  return withMutationLock(ctx, () => deleteRosterEntryUnlocked(ctx, rawInput));
 }

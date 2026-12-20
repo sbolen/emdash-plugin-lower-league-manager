@@ -1,6 +1,11 @@
 import { getAll, getById } from "../storage/league-storage";
 import type { VenueDocument } from "../storage/schema";
-import { allocateId, nowIso, type MutationContext } from "./context";
+import {
+  withMutationLock,
+  allocateId,
+  nowIso,
+  type MutationContext,
+} from "./context";
 import { MutationError } from "./errors";
 import {
   asRecord,
@@ -62,7 +67,7 @@ export async function listVenues(
   return venues.sort((left, right) => left.name.localeCompare(right.name));
 }
 
-export async function createVenue(
+async function createVenueUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<VenueDocument> {
@@ -84,7 +89,7 @@ export async function createVenue(
   return venue;
 }
 
-export async function updateVenue(
+async function updateVenueUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<VenueDocument> {
@@ -108,7 +113,7 @@ export async function updateVenue(
   return updated;
 }
 
-export async function deleteVenue(
+async function deleteVenueUnlocked(
   ctx: MutationContext,
   rawInput: unknown,
 ): Promise<{ id: number }> {
@@ -143,4 +148,25 @@ export async function deleteVenue(
   }
   await ctx.storage.venues.delete(String(id));
   return { id };
+}
+
+export async function createVenue(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<VenueDocument> {
+  return withMutationLock(ctx, () => createVenueUnlocked(ctx, rawInput));
+}
+
+export async function updateVenue(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<VenueDocument> {
+  return withMutationLock(ctx, () => updateVenueUnlocked(ctx, rawInput));
+}
+
+export async function deleteVenue(
+  ctx: MutationContext,
+  rawInput: unknown,
+): Promise<{ id: number }> {
+  return withMutationLock(ctx, () => deleteVenueUnlocked(ctx, rawInput));
 }
