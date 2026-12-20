@@ -34,6 +34,7 @@
     "dist",
     "src/admin",
     "src/astro",
+    "src/importer",
     "src/lib",
     "src/storage",
     "src/styles",
