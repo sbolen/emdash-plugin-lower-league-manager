@@ -1,12 +1,14 @@
 import * as React from "react";
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
 import {
+  buildAddressSearchUrl,
   isValidLatitude,
   isValidLongitude,
+  parseAddressSearchResponse,
   parseCoordinateInput,
   VENUE_MAP_DEFAULT_CENTER,
   VENUE_MAP_DEFAULT_ZOOM,
-  VENUE_MAP_FOCUS_ZOOM,
+  VENUE_MAP_PICKER_ZOOM,
   VENUE_MAP_STYLE_URL,
 } from "../lib/geo";
 
@@ -53,7 +55,19 @@ export function VenueMapPicker({
   );
   const parsedRef = React.useRef(parsed);
   parsedRef.current = parsed;
+  const mountedRef = React.useRef(true);
   const [mapError, setMapError] = React.useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [searching, setSearching] = React.useState(false);
+  const [searchError, setSearchError] = React.useState<string | null>(null);
+  const [searchMatch, setSearchMatch] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const ensureMarker = React.useCallback(
     (
@@ -101,7 +115,7 @@ export function VenueMapPicker({
             center: initial
               ? [initial.longitude, initial.latitude]
               : VENUE_MAP_DEFAULT_CENTER,
-            zoom: initial ? VENUE_MAP_FOCUS_ZOOM : VENUE_MAP_DEFAULT_ZOOM,
+            zoom: initial ? VENUE_MAP_PICKER_ZOOM : VENUE_MAP_DEFAULT_ZOOM,
           });
           mapRef.current = map;
           map.addControl(
@@ -159,6 +173,52 @@ export function VenueMapPicker({
     ensureMarker(maplibregl, map, parsed.longitude, parsed.latitude);
   }, [parsed, ensureMarker]);
 
+  const searchAddress = async () => {
+    const query = searchQuery.trim();
+    if (!query) {
+      setSearchError("Enter an address or place name to search.");
+      return;
+    }
+    setSearching(true);
+    setSearchError(null);
+    setSearchMatch(null);
+    try {
+      const response = await fetch(buildAddressSearchUrl(query), {
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        throw new Error(`Address search failed (${response.status})`);
+      }
+      const payload: unknown = await response.json();
+      const result = parseAddressSearchResponse(payload);
+      if (!mountedRef.current) return;
+      if (!result) {
+        setSearchError(
+          "No matching address found. Try a more specific address.",
+        );
+        return;
+      }
+      const latitudeValue = result.latitude.toFixed(6);
+      const longitudeValue = result.longitude.toFixed(6);
+      onChange(latitudeValue, longitudeValue);
+      const map = mapRef.current;
+      if (map) {
+        map.jumpTo({
+          center: [result.longitude, result.latitude],
+          zoom: VENUE_MAP_PICKER_ZOOM,
+        });
+      }
+      setSearchMatch(result.displayName || "Address matched.");
+    } catch {
+      if (!mountedRef.current) return;
+      setSearchError(
+        "Address search is unavailable right now. Enter latitude and longitude manually or try again.",
+      );
+    } finally {
+      if (mountedRef.current) setSearching(false);
+    }
+  };
+
   return (
     <div className="llm-admin-field llm-admin-field-wide">
       <div className="llm-admin-map-header">
@@ -167,16 +227,58 @@ export function VenueMapPicker({
           className="llm-admin-button llm-admin-button-small"
           type="button"
           disabled={!parsed}
-          onClick={() => onChange("", "")}
+          onClick={() => {
+            onChange("", "");
+            setSearchMatch(null);
+          }}
         >
           Clear location
         </button>
       </div>
+      <div className="llm-admin-map-search">
+        <label className="llm-admin-sr-only" htmlFor="venue-address-search">
+          Search address on map
+        </label>
+        <input
+          id="venue-address-search"
+          type="text"
+          value={searchQuery}
+          placeholder="Search address or place, e.g. 5850 Eichelberger St"
+          disabled={searching}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void searchAddress();
+            }
+          }}
+        />
+        <button
+          className="llm-admin-button llm-admin-button-small"
+          type="button"
+          disabled={searching || searchQuery.trim().length === 0}
+          onClick={() => void searchAddress()}
+        >
+          {searching ? "Searching…" : "Find address"}
+        </button>
+      </div>
       <p className="llm-admin-hint">
-        Click the map to place the venue marker or drag it to adjust. You can
-        also enter latitude and longitude manually below. Maps use OpenFreeMap
-        and OpenStreetMap data.
+        Search the address to center the map and place the marker, then zoom in
+        and drag or click to fine-tune. You can also enter latitude and
+        longitude manually; coordinates are stored to 6 decimal places. Maps use
+        OpenFreeMap and OpenStreetMap data; address search uses OpenStreetMap
+        Nominatim.
       </p>
+      {searchError ? (
+        <p className="llm-admin-banner llm-admin-banner-error" role="alert">
+          {searchError}
+        </p>
+      ) : null}
+      {searchMatch ? (
+        <p className="llm-admin-hint" role="status">
+          Matched: {searchMatch}
+        </p>
+      ) : null}
       <div
         ref={containerRef}
         className="llm-admin-map"

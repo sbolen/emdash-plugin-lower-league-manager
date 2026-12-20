@@ -339,16 +339,19 @@ or mutation input.
 Venues support optional decimal `latitude` and `longitude` fields (backward
 compatible with existing venue documents). The admin Venues page includes a
 MapLibre map picker backed by [OpenFreeMap](https://openfreemap.org/) vector
-tiles and OpenStreetMap data: click the map or drag the marker to set the
-location, or edit/paste the coordinate fields manually. No geocoding API, API
-key, or plugin server-side network capability is required.
+tiles and OpenStreetMap data: search a street address (one-shot OpenStreetMap
+Nominatim lookup from the admin browser, no API key or autocomplete), click
+the map, drag the marker, or edit/paste the coordinate fields manually. The
+picker focuses at street-level zoom and stores coordinates to 6 decimal places
+for precise placement. No plugin server-side network capability is required.
 
 When a team's home venue has coordinates, `TeamProfile` renders a `VenueMap`
 with a marker and an “Open in OpenStreetMap” link. MapLibre displays the
 required OpenFreeMap/OpenStreetMap attribution automatically. Hosts with a
 strict Content-Security-Policy should allow `https://tiles.openfreemap.org` for
-map tiles/styles (and `blob:` in `worker-src`/`script-src` if MapLibre worker
-assets are blocked); see the CSP notes in
+map tiles/styles and `https://nominatim.openstreetmap.org` for admin address
+search (and `blob:` in `worker-src`/`script-src` if MapLibre worker assets are
+blocked); see the CSP notes in
 [`docs/HOST_INTEGRATION.md`](./docs/HOST_INTEGRATION.md). The map is hidden
 when a venue has no coordinates.
 

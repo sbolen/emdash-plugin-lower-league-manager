@@ -154,14 +154,16 @@ without coordinates simply omit the map.
 
 Store coordinates on each venue under **Venues** by clicking/dragging the map
 marker or entering latitude/longitude manually. There is no hosted geocoding
-call in the plugin, so paste coordinates from OpenStreetMap or another source
-if you are not picking on the map.
+call in the plugin; the admin form offers a one-shot address search against
+OpenStreetMap Nominatim (explicit search button only, no autocomplete) and
+keeps coordinates to 6 decimal places for precise placement. Cache results by
+saving the venue coordinates.
 
 If the host site sets a Content-Security-Policy, allow the map host and
 MapLibre's worker/blob assets as needed, for example:
 
 ```text
-connect-src 'self' https://tiles.openfreemap.org;
+connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org;
 img-src 'self' data: blob: https://tiles.openfreemap.org;
 worker-src 'self' blob:;
 ```

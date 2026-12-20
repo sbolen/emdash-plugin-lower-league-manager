@@ -9,10 +9,13 @@
 
 export const VENUE_MAP_STYLE_URL =
   "https://tiles.openfreemap.org/styles/liberty";
+export const VENUE_MAP_ADDRESS_SEARCH_URL =
+  "https://nominatim.openstreetmap.org/search";
 /** [longitude, latitude] MapLibre default when a venue has no coordinates yet. */
 export const VENUE_MAP_DEFAULT_CENTER: [number, number] = [0, 20];
 export const VENUE_MAP_DEFAULT_ZOOM = 1.5;
-export const VENUE_MAP_FOCUS_ZOOM = 15;
+export const VENUE_MAP_FOCUS_ZOOM = 17;
+export const VENUE_MAP_PICKER_ZOOM = 18;
 
 export interface VenueCoordinates {
   latitude: number;
@@ -82,7 +85,54 @@ export function readVenueCoordinates(
 }
 
 export function formatCoordinates(latitude: number, longitude: number): string {
-  return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+}
+
+export interface AddressSearchResult {
+  latitude: number;
+  longitude: number;
+  displayName: string;
+}
+
+/**
+ * Build an explicit, one-shot Nominatim search URL. This is used only from
+ * the admin venue form when the operator submits a search, never for
+ * autocomplete or public visitor traffic.
+ */
+export function buildAddressSearchUrl(query: string): string {
+  const url = new URL(VENUE_MAP_ADDRESS_SEARCH_URL);
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("limit", "1");
+  url.searchParams.set("q", query.trim());
+  return url.toString();
+}
+
+export function parseAddressSearchResponse(
+  payload: unknown,
+): AddressSearchResult | null {
+  if (!Array.isArray(payload) || payload.length === 0) {
+    return null;
+  }
+  const first: unknown = payload[0];
+  if (typeof first !== "object" || first === null) {
+    return null;
+  }
+  const record = first as Record<string, unknown>;
+  const latitude =
+    typeof record.lat === "string" ? Number(record.lat) : record.lat;
+  const longitude =
+    typeof record.lon === "string" ? Number(record.lon) : record.lon;
+  if (
+    typeof latitude !== "number" ||
+    typeof longitude !== "number" ||
+    !isValidLatitude(latitude) ||
+    !isValidLongitude(longitude)
+  ) {
+    return null;
+  }
+  const displayName =
+    typeof record.display_name === "string" ? record.display_name.trim() : "";
+  return { latitude, longitude, displayName };
 }
 
 export function openStreetMapUrl(latitude: number, longitude: number): string {
